@@ -23,6 +23,15 @@ function ensureColumn(table, column, definition) {
 ensureColumn('oc_stories', 'excerpt', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('oc_characters', 'portrait_path', 'TEXT');
 ensureColumn('oc_characters', 'portrait_updated_at', 'INTEGER');
+// 캐릭터 페이지 개편 4단계: A컷 줄인 판, 한 줄 소개, 지도 구역, 배경 그림·색
+ensureColumn('oc_characters', 'portrait_view_path', 'TEXT');
+ensureColumn('oc_characters', 'portrait_thumb_path', 'TEXT');
+ensureColumn('oc_characters', 'tagline', 'TEXT');
+ensureColumn('oc_characters', 'region', 'TEXT');
+ensureColumn('oc_characters', 'cover_path', 'TEXT');
+ensureColumn('oc_characters', 'cover_updated_at', 'INTEGER');
+ensureColumn('oc_characters', 'cover_view_path', 'TEXT');
+ensureColumn('oc_characters', 'cover_color', 'TEXT');
 // 감정 에셋은 같은 파일명으로 덮어쓰며 교체하므로(URL이 안 바뀜) 캐시버스팅용 버전이 필요하다.
 ensureColumn('oc_emotes', 'updated_at', 'INTEGER');
 

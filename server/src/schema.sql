@@ -30,7 +30,18 @@ CREATE TABLE IF NOT EXISTS oc_characters (
   info_speech TEXT,
   info_speech_ex TEXT,
   info_personality TEXT,
-  info_habits TEXT
+  info_habits TEXT,
+  -- 아래 칸들은 이미 있는 DB에는 db.js의 ensureColumn으로 붙는다(여기는 새 DB용으로 같이 적어 둠).
+  portrait_path TEXT,              -- A컷 원본 images/portraits/{id}.{ext}
+  portrait_updated_at INTEGER,
+  portrait_view_path TEXT,         -- A컷 화면용 줄인 판(없으면 원본으로 보여 줌)
+  portrait_thumb_path TEXT,        -- 얼굴 칸·지도 핀용 256×256
+  tagline TEXT,                    -- 한 줄 소개
+  region TEXT,                     -- 사는 구역 키(지도용). 지도 없는 오너는 비움
+  cover_path TEXT,                 -- 배경 그림 원본 images/covers/{id}.{ext}
+  cover_updated_at INTEGER,
+  cover_view_path TEXT,            -- 배경 화면용 줄인 판
+  cover_color TEXT                 -- '#RRGGBB'. 비면 사이트 연보라
 );
 CREATE INDEX IF NOT EXISTS idx_oc_characters_subgroup ON oc_characters(subgroup_id);
 

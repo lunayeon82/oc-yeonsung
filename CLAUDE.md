@@ -875,3 +875,10 @@ API가 아직 없던 시점이라 로컬 파일명을 바꿔 재업로드(`uploa
   반대로, **캐릭터 이름을 바꾸면** 이 셋이 어긋난다(조합 기능 때부터 알려진 한계).
 - **3단계(조합 탭)**: 그룹 줄 자리에 조합 이름들 + `+ 조합`, 멤버 소제목 옆 `편집`(창 안에 조합 삭제).
   조합 탭의 `관리`는 조합 순서(◀ ▶)만 — 얼굴 칸 `−`는 없다(조합 탭에서 캐릭터를 지우면 헷갈려서).
+- **4단계(그림)**: `oc_characters`에 `tagline`·`region`·`cover_path`·`cover_updated_at`·`cover_color` + 문서에 없던
+  `portrait_view_path`·`portrait_thumb_path`·`cover_view_path`(줄인 판이 있는지 알려고 — 없으면 화면이 원본으로 대신 보여 줌).
+  줄이기는 `server/src/lib/characterImages.js`(A컷 1024/256, 배경 1600, gif는 안 줄임), 라우트는 `POST/DELETE /:id/portrait`·`/:id/cover`.
+  **기존 A컷 줄인 판 채우기: `server/scripts/fill-portrait-sizes.js`** — 인자 없이 돌리면 목록만, `--apply`로 실제 실행.
+  **아직 한 번도 실행 안 함(루나연 지시 대기).** 배포 후 이걸 돌리기 전까지 얼굴 칸은 원본을 그대로 불러온다(지금과 같음).
+  로컬 확인: dev-chars.js는 "올린" 그림을 메모리에 두고 `/fake-r2/`로 내준다(실제 R2에 쓰지 않음). `?face=72`로 얼굴 칸 크기 미리보기.
+  서버 확인 `node .scratch/test-images.js`(21/21).

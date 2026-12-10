@@ -48,6 +48,13 @@
       return request('POST', `/characters/${id}/portrait`, { formData: fd });
     },
     deleteCharacterPortrait: (id) => request('DELETE', `/characters/${id}/portrait`),
+    // 카드 배경 그림 (A컷과 같은 형식·제한)
+    uploadCharacterCover: (id, file) => {
+      const fd = new FormData();
+      fd.append('file', file);
+      return request('POST', `/characters/${id}/cover`, { formData: fd });
+    },
+    deleteCharacterCover: (id) => request('DELETE', `/characters/${id}/cover`),
 
     // 태그 어휘(캐릭터 설정/관계성)
     getRoles: () => request('GET', '/roles'),

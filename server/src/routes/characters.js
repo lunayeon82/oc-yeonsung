@@ -3,13 +3,16 @@ const multer = require('multer');
 const db = require('../db');
 const { requireApiKey } = require('../middleware/auth');
 const r2 = require('../lib/r2');
+const { portraitSizes, coverSizes } = require('../lib/characterImages');
 
 const router = express.Router();
 
 // 캐릭터 대표 이미지(portrait) — LUNA 프로젝트의 캐릭터 초상화 기능과 동일한 저장 방식/제한을 따름:
 // R2 images/portraits/{id}.{ext} 경로, png/jpeg/webp/gif만 허용, 15MB 제한.
 const PORTRAIT_EXTS = { 'image/png': 'png', 'image/jpeg': 'jpeg', 'image/webp': 'webp', 'image/gif': 'gif' };
+// 배경 그림(cover)도 같은 형식·제한을 쓴다.
 const portraitUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024 } });
+const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 function uploadPortraitFile(req, res, next) {
   portraitUpload.single('file')(req, res, (err) => {
     if (!err) return next();
@@ -41,6 +44,14 @@ function loadTree() {
       isCouple: c.is_couple,
       note: c.note,
       portraitUrl: r2.toPublicUrl(c.portrait_path, c.portrait_updated_at),
+      // 줄인 판은 없으면 null — 화면은 원본으로 대신 보여 준다.
+      portraitViewUrl: r2.toPublicUrl(c.portrait_view_path, c.portrait_updated_at),
+      portraitThumbUrl: r2.toPublicUrl(c.portrait_thumb_path, c.portrait_updated_at),
+      tagline: c.tagline || '',
+      region: c.region || '',
+      coverUrl: r2.toPublicUrl(c.cover_path, c.cover_updated_at),
+      coverViewUrl: r2.toPublicUrl(c.cover_view_path, c.cover_updated_at),
+      coverColor: c.cover_color || '',
       info: {
         look: c.info_look || '',
         vibe: c.info_vibe || '',
@@ -114,14 +125,38 @@ const replaceTree = db.transaction((tree) => {
   // 캐릭터를 지워도 R2의 대표 그림 파일은 지우지 않으므로(DB 연결만 끊김), 트리에 담겨 온
   // portraitUrl이 바로 그 id의 대표 그림 경로(images/portraits/{id}.{ext})일 때만 연결을 되살린다.
   // 다른 캐릭터의 그림 경로를 붙이는 일은 이 형식 검사로 막힌다.
+  // 줄인 판(-view/-thumb)과 배경 그림도 같은 방식으로, 한 줄 소개·구역·배경 색은 트리 값 그대로 되살린다.
+  // ⚠ oc_characters에 칸을 더하면 여기 INSERT에도 넣어야 되돌리기 때 빠지지 않는다.
   const maxIssuedId = db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'oc_characters'").get()?.seq || 0;
   const restoreChar = db.prepare(`INSERT INTO oc_characters
-    (id, public_code, subgroup_id, name, gender, is_couple, sort_order, note, info_look, info_vibe, info_speech, info_speech_ex, info_personality, info_habits, portrait_path, portrait_updated_at)
-    VALUES (@id, @publicCode, @subgroupId, @name, @gender, @isCouple, @sortOrder, @note, @look, @vibe, @speech, @speechEx, @personality, @habits, @portraitPath, @portraitUpdatedAt)`);
-  const restorablePortrait = (id, url) => {
-    const m = /(?:^|\/)(images\/portraits\/(\d+)\.(?:png|jpe?g|webp|gif))(?:\?v=(\d+))?$/.exec(url || '');
-    if (!m || Number(m[2]) !== id) return { portraitPath: null, portraitUpdatedAt: null };
-    return { portraitPath: m[1], portraitUpdatedAt: m[3] ? Number(m[3]) : null };
+    (id, public_code, subgroup_id, name, gender, is_couple, sort_order, note, info_look, info_vibe, info_speech, info_speech_ex, info_personality, info_habits,
+     portrait_path, portrait_updated_at, portrait_view_path, portrait_thumb_path,
+     tagline, region, cover_path, cover_updated_at, cover_view_path, cover_color)
+    VALUES (@id, @publicCode, @subgroupId, @name, @gender, @isCouple, @sortOrder, @note, @look, @vibe, @speech, @speechEx, @personality, @habits,
+     @portraitPath, @portraitUpdatedAt, @portraitViewPath, @portraitThumbPath,
+     @tagline, @region, @coverPath, @coverUpdatedAt, @coverViewPath, @coverColor)`);
+  // url이 정확히 images/{folder}/{id}{suffix} 꼴일 때만 경로와 ?v= 값을 돌려준다.
+  const ORIGINAL = String.raw`\.(?:png|jpe?g|webp|gif)`;
+  const ownPath = (id, url, folder, suffix) => {
+    const m = new RegExp(String.raw`(?:^|/)(images/${folder}/(\d+)${suffix})(?:\?v=(\d+))?$`).exec(url || '');
+    if (!m || Number(m[2]) !== id) return { path: null, v: null };
+    return { path: m[1], v: m[3] ? Number(m[3]) : null };
+  };
+  const restorableImages = (id, ch) => {
+    const portrait = ownPath(id, ch.portraitUrl, 'portraits', ORIGINAL);
+    const cover = ownPath(id, ch.coverUrl, 'covers', ORIGINAL);
+    return {
+      portraitPath: portrait.path,
+      portraitUpdatedAt: portrait.v,
+      portraitViewPath: portrait.path ? ownPath(id, ch.portraitViewUrl, 'portraits', String.raw`-view\.webp`).path : null,
+      portraitThumbPath: portrait.path ? ownPath(id, ch.portraitThumbUrl, 'portraits', String.raw`-thumb\.webp`).path : null,
+      coverPath: cover.path,
+      coverUpdatedAt: cover.v,
+      coverViewPath: cover.path ? ownPath(id, ch.coverViewUrl, 'covers', String.raw`-view\.webp`).path : null,
+      tagline: ch.tagline || null,
+      region: ch.region || null,
+      coverColor: COLOR_RE.test(ch.coverColor || '') ? ch.coverColor : null,
+    };
   };
 
   const keptCharIds = new Set();
@@ -153,7 +188,7 @@ const replaceTree = db.transaction((tree) => {
           updateChar.run({ ...fields, id: ch.id });
           charId = ch.id;
         } else if (Number.isInteger(ch.id) && ch.id > 0 && ch.id <= maxIssuedId && !keptCharIds.has(ch.id)) {
-          restoreChar.run({ ...fields, id: ch.id, ...restorablePortrait(ch.id, ch.portraitUrl) });
+          restoreChar.run({ ...fields, id: ch.id, ...restorableImages(ch.id, ch) });
           charId = ch.id;
         } else {
           charId = insertChar.run(fields).lastInsertRowid;
@@ -203,8 +238,13 @@ router.put('/:id', requireApiKey, (req, res) => {
 
   const body = req.body || {};
   const info = body.info || {};
+  // 배경 색: '#RRGGBB' 또는 빈 값(= 기본 연보라). 그 밖의 값은 거절한다.
+  if (body.coverColor != null && body.coverColor !== '' && !COLOR_RE.test(body.coverColor)) {
+    return res.status(400).json({ error: 'bad_color' });
+  }
   db.prepare(`UPDATE oc_characters SET
     name = @name, gender = @gender, is_couple = @isCouple, note = @note,
+    tagline = @tagline, cover_color = @coverColor,
     info_look = @look, info_vibe = @vibe, info_speech = @speech, info_speech_ex = @speechEx,
     info_personality = @personality, info_habits = @habits
     WHERE id = @id`).run({
@@ -213,6 +253,8 @@ router.put('/:id', requireApiKey, (req, res) => {
     gender: body.gender != null ? (body.gender ? 1 : 0) : existing.gender,
     isCouple: body.isCouple != null ? (body.isCouple ? 1 : 0) : existing.is_couple,
     note: body.note ?? existing.note,
+    tagline: body.tagline != null ? (String(body.tagline).trim() || null) : existing.tagline,
+    coverColor: body.coverColor != null ? (body.coverColor || null) : existing.cover_color,
     look: info.look ?? existing.info_look,
     vibe: info.vibe ?? existing.info_vibe,
     speech: info.speech ?? existing.info_speech,
@@ -233,31 +275,77 @@ router.put('/:id', requireApiKey, (req, res) => {
   res.json(loadTree());
 });
 
-router.post('/:id/portrait', requireApiKey, uploadPortraitFile, async (req, res) => {
-  const id = Number(req.params.id);
-  const existing = db.prepare('SELECT portrait_path FROM oc_characters WHERE id = ?').get(id);
-  if (!existing) return res.status(404).json({ error: 'not_found' });
-  if (!req.file) return res.status(400).json({ error: 'bad_request' });
-  const ext = PORTRAIT_EXTS[req.file.mimetype];
-  if (!ext) return res.status(400).json({ error: 'unsupported_type' });
+// A컷(portrait)과 배경 그림(cover) 올리기·지우기. 원본은 그대로 두고 줄인 판을 같이 만든다
+// (lib/characterImages.js). 줄인 판 만들기가 실패해도 원본은 올라가고, 화면은 원본으로 대신 보여 준다.
+const IMAGE_KINDS = {
+  portrait: {
+    folder: 'portraits',
+    cols: { path: 'portrait_path', at: 'portrait_updated_at', sized: { viewPath: 'portrait_view_path', thumbPath: 'portrait_thumb_path' } },
+    makeSizes: portraitSizes,
+    urls: (row) => ({
+      portraitUrl: r2.toPublicUrl(row.portrait_path, row.portrait_updated_at),
+      portraitViewUrl: r2.toPublicUrl(row.portrait_view_path, row.portrait_updated_at),
+      portraitThumbUrl: r2.toPublicUrl(row.portrait_thumb_path, row.portrait_updated_at),
+    }),
+  },
+  cover: {
+    folder: 'covers',
+    cols: { path: 'cover_path', at: 'cover_updated_at', sized: { viewPath: 'cover_view_path' } },
+    makeSizes: coverSizes,
+    urls: (row) => ({
+      coverUrl: r2.toPublicUrl(row.cover_path, row.cover_updated_at),
+      coverViewUrl: r2.toPublicUrl(row.cover_view_path, row.cover_updated_at),
+    }),
+  },
+};
 
-  const path = `images/portraits/${id}.${ext}`;
-  await r2.uploadObject(path, req.file.buffer, req.file.mimetype);
-  if (existing.portrait_path && existing.portrait_path !== path) {
-    await r2.deleteObject(existing.portrait_path);
-  }
-  const updatedAt = Date.now();
-  db.prepare('UPDATE oc_characters SET portrait_path = ?, portrait_updated_at = ? WHERE id = ?').run(path, updatedAt, id);
-  res.status(201).json({ portraitUrl: r2.toPublicUrl(path, updatedAt) });
-});
+function imageRoutes(kind) {
+  const { folder, cols, makeSizes, urls } = IMAGE_KINDS[kind];
+  const sized = Object.entries(cols.sized); // [[결과 키, DB 칸], ...]
 
-router.delete('/:id/portrait', requireApiKey, async (req, res) => {
-  const id = Number(req.params.id);
-  const existing = db.prepare('SELECT portrait_path FROM oc_characters WHERE id = ?').get(id);
-  if (!existing) return res.status(404).json({ error: 'not_found' });
-  if (existing.portrait_path) await r2.deleteObject(existing.portrait_path);
-  db.prepare('UPDATE oc_characters SET portrait_path = NULL, portrait_updated_at = NULL WHERE id = ?').run(id);
-  res.status(204).end();
-});
+  router.post(`/:id/${kind}`, requireApiKey, uploadPortraitFile, async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = db.prepare('SELECT * FROM oc_characters WHERE id = ?').get(id);
+    if (!existing) return res.status(404).json({ error: 'not_found' });
+    if (!req.file) return res.status(400).json({ error: 'bad_request' });
+    const ext = PORTRAIT_EXTS[req.file.mimetype];
+    if (!ext) return res.status(400).json({ error: 'unsupported_type' });
+
+    const path = `images/${folder}/${id}.${ext}`;
+    await r2.uploadObject(path, req.file.buffer, req.file.mimetype);
+    let sizes = {};
+    try {
+      sizes = await makeSizes(id, req.file.buffer, req.file.mimetype);
+    } catch (err) {
+      console.error(`${kind} resize failed for character ${id}:`, err);
+    }
+    if (existing[cols.path] && existing[cols.path] !== path) await r2.deleteObject(existing[cols.path]);
+    // 줄인 판이 이번에 안 생겼으면(gif · 실패) 예전 줄인 판을 지운다 — 남겨 두면 옛 그림이 보인다.
+    for (const [key, col] of sized) {
+      if (!sizes[key] && existing[col]) await r2.deleteObject(existing[col]);
+    }
+
+    const params = { id, path, at: Date.now() };
+    sized.forEach(([key], i) => { params[`s${i}`] = sizes[key] || null; });
+    db.prepare(`UPDATE oc_characters SET ${cols.path} = @path, ${cols.at} = @at${
+      sized.map(([, col], i) => `, ${col} = @s${i}`).join('')} WHERE id = @id`).run(params);
+    res.status(201).json(urls(db.prepare('SELECT * FROM oc_characters WHERE id = ?').get(id)));
+  });
+
+  router.delete(`/:id/${kind}`, requireApiKey, async (req, res) => {
+    const id = Number(req.params.id);
+    const existing = db.prepare('SELECT * FROM oc_characters WHERE id = ?').get(id);
+    if (!existing) return res.status(404).json({ error: 'not_found' });
+    const all = [cols.path, ...sized.map(([, col]) => col)];
+    for (const col of all) {
+      if (existing[col]) await r2.deleteObject(existing[col]);
+    }
+    db.prepare(`UPDATE oc_characters SET ${[...all, cols.at].map((c) => `${c} = NULL`).join(', ')} WHERE id = ?`).run(id);
+    res.status(204).end();
+  });
+}
+
+imageRoutes('portrait');
+imageRoutes('cover');
 
 module.exports = router;

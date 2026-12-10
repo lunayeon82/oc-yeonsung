@@ -177,9 +177,11 @@
   .cm-block-title { font-family: 'Jua', 'ko-font', sans-serif; font-size: 17px; color: #5B4F70; }
   .cm-sec { display: flex; flex-direction: column; gap: 8px; }
   .cm-sec-title { font-size: 12px; font-weight: 700; letter-spacing: .08em; color: #8C76B3; }
+  /* 얼굴 칸 그림 크기. 칸 폭·이니셜 글자도 이 값을 따라간다. */
+  .cm-panel { --face-size: 50px; }
   .cm-faces {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--face-size) + 28px), 1fr));
     gap: 10px;
   }
   .cm-face {
@@ -212,9 +214,9 @@
     white-space: nowrap;
   }
   .cm-face-img {
-    width: 50px;
-    height: 50px;
-    border-radius: 16px;
+    width: var(--face-size);
+    height: var(--face-size);
+    border-radius: calc(var(--face-size) * .32);
     border: 3px solid #FFFFFF;
     box-shadow: 0 3px 0 rgba(120,100,160,.25);
     overflow: hidden;
@@ -234,7 +236,7 @@
   }
   .cm-initial.female { background: linear-gradient(135deg, #d4889e, #c0899e); }
   .cm-initial.male { background: linear-gradient(135deg, #7ba0c4, #5a82a8); }
-  .cm-face-img .cm-initial { font-size: 20px; }
+  .cm-face-img .cm-initial { font-size: calc(var(--face-size) * .4); }
 
   .cm-note { font-size: 12.5px; line-height: 1.7; color: #7A6A99; text-align: center; padding: 8px 0; }
 
@@ -484,6 +486,19 @@
   .cm-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .cm-row .cm-in { flex: 1 1 110px; }
   .cm-row-label { font-size: 12px; font-weight: 500; color: #8C76B3; min-width: 32px; }
+  /* 배경 그림·색 편집 줄 */
+  .cm-cover-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .cm-cover-tools .cm-in.color { flex: 0 1 120px; font-family: monospace; }
+  .cm-cover-tools input[type="color"] {
+    width: 44px; height: 44px; padding: 2px; border: 2px solid #E4DCEF; border-radius: 12px; background: #FFF; cursor: pointer;
+  }
+  .cm-file-btn {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px;
+    border: 2px solid #E4DCEF; border-radius: 14px; background: #FFF;
+    font-family: 'Jua', 'ko-font', sans-serif; font-size: 14px; color: #5B4A7A; cursor: pointer;
+  }
+  .cm-file-btn:focus-within { outline: 2px solid #A58FC9; }
+  .cm-file-btn.danger { color: #B0455A; }
 
   .cm-acut-tools {
     position: absolute;
@@ -1051,9 +1066,9 @@ function initialHtml(c) {
   return `<span class="cm-initial ${c.gender === 1 ? 'female' : 'male'}">${esc((c.name || '?')[0])}</span>`;
 }
 
-// 얼굴 칸·지도 핀은 줄인 판(thumbUrl, 4단계)이 있으면 그걸, 없으면 원본으로 대신 보여준다.
+// 얼굴 칸·지도 핀은 줄인 판(256×256)이 있으면 그걸, 없으면 원본으로 대신 보여준다.
 function faceImgHtml(c) {
-  const src = c.thumbUrl || c.portraitUrl;
+  const src = c.portraitThumbUrl || c.portraitUrl;
   return src ? `<img src="${esc(src)}" alt="" loading="lazy">` : initialHtml(c);
 }
 
@@ -1170,12 +1185,26 @@ function cardFields(e) {
   return fields;
 }
 
-function coverStyle(c) {
-  // 배경 칸: 배경 그림 → 배경 색 → 기본 연보라 (그림·색은 4단계에서 연결)
+// 배경 칸: 배경 그림 → 배경 색 → 기본 연보라. 그림은 화면용 줄인 판이 있으면 그걸, 없으면 원본.
+// 편집 중에는 초안(d)의 그림·색으로 미리 보여 준다.
+const COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+function coverStyle(c, d = null) {
+  const color = d ? d.coverColor : c.coverColor;
+  const img = d
+    ? (d.coverPreview || (d.coverDelete ? null : (c.coverViewUrl || c.coverUrl)))
+    : (c.coverViewUrl || c.coverUrl);
   return [
-    `background-color: ${/^#[0-9a-fA-F]{6}$/.test(c.coverColor || '') ? c.coverColor : DEFAULT_COVER}`,
-    c.coverUrl ? `background-image: url('${encodeURI(c.coverUrl)}')` : '',
+    `background-color: ${COLOR_RE.test(color || '') ? color : DEFAULT_COVER}`,
+    img ? `background-image: url('${img.startsWith('blob:') ? img : encodeURI(img)}')` : '',
   ].filter(Boolean).join('; ');
+}
+
+// 배경 색 칸에 적은 값을 '#RRGGBB'로 맞춘다. '#'을 빼고 적어도 받아 준다. 비우면 ''.
+function normalizeColor(value) {
+  const v = String(value || '').trim();
+  if (!v) return '';
+  const hex = v.startsWith('#') ? v : `#${v}`;
+  return COLOR_RE.test(hex) ? hex.toUpperCase() : null;
 }
 
 function renderCard(animate) {
@@ -1195,7 +1224,7 @@ function viewCardHtml(e, anim) {
   const c = e.c;
   const meta = [e.owner.name, c.publicCode || c.id, GENDER_MAP[c.gender] || '?', COUPLE_MAP[c.isCouple] || '?'];
   const fields = cardFields(e);
-  // A컷은 화면용 줄인 판(4단계)이 있으면 그걸, 없으면 원본
+  // A컷은 화면용 줄인 판이 있으면 그걸, 없으면 원본
   const acutSrc = c.portraitViewUrl || c.portraitUrl;
   return `
     <article class="cm-card cm-panel ${anim}">
@@ -1239,6 +1268,8 @@ function startEdit() {
     gender: c.gender === 1 ? 1 : 0,
     isCouple: c.isCouple === 1 ? 1 : 0,
     note: c.note || '',
+    tagline: c.tagline || '',
+    coverColor: c.coverColor || '',
     owner: e.owner.name,
     group: e.sub.label,
     info: Object.fromEntries(INFO_LABELS.map(it => [it.key, info[it.key] || ''])),
@@ -1246,6 +1277,9 @@ function startEdit() {
     portraitFile: null,     // 새로 고른 A컷 파일
     portraitPreview: null,  // 그 파일의 미리보기 주소(objectURL)
     portraitDelete: false,  // A컷 지우기
+    coverFile: null,        // 배경 그림도 같은 방식
+    coverPreview: null,
+    coverDelete: false,
     importOpen: false,
   };
   S.dirty = false;
@@ -1254,6 +1288,7 @@ function startEdit() {
 
 function endEdit() {
   if (S.edit?.portraitPreview) URL.revokeObjectURL(S.edit.portraitPreview);
+  if (S.edit?.coverPreview) URL.revokeObjectURL(S.edit.coverPreview);
   S.edit = null;
   S.dirty = false;
 }
@@ -1267,6 +1302,8 @@ function editCardHtml(e, anim) {
   const targetOwner = ownerByName(d.owner);
   const acutSrc = d.portraitPreview || (d.portraitDelete ? null : (c.portraitViewUrl || c.portraitUrl));
   const hasPortrait = !!acutSrc;
+  const hasCover = !!(d.coverPreview || (!d.coverDelete && (c.coverViewUrl || c.coverUrl)));
+  const pickerColor = COLOR_RE.test(d.coverColor) ? d.coverColor : DEFAULT_COVER;
 
   const sel = (field, opts, value) => `<select class="cm-in" data-f="${field}">${
     opts.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(value) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
@@ -1280,7 +1317,7 @@ function editCardHtml(e, anim) {
         <button type="button" class="cm-card-btn" data-act="cancel-edit">취소</button>
         <button type="button" class="cm-card-btn primary" data-act="save-edit" aria-pressed="true">저장</button>
       </div>
-      <div class="cm-cover" style="${esc(coverStyle(c))}"></div>
+      <div class="cm-cover" style="${esc(coverStyle(c, d))}"></div>
       <div class="cm-card-body">
         <div class="cm-head">
           <div class="cm-acut">
@@ -1304,7 +1341,21 @@ function editCardHtml(e, anim) {
             <input class="cm-in small" data-f="note" value="${esc(d.note)}" placeholder="짧은 메모 (선택)" aria-label="메모">
           </div>
         </div>
-        <p class="cm-edit-help">비워 둔 칸은 보기 화면에 안 나와. 다 고치면 위의 "저장"으로 끝.</p>
+        <p class="cm-edit-help">비워 둔 칸은 보기 화면에 안 나와. 다 고치면 "저장"으로 끝.</p>
+        <div class="cm-field">
+          <h3>배경</h3>
+          <div class="cm-cover-tools">
+            <label class="cm-file-btn">${hasCover ? '그림 바꾸기' : '그림 올리기'}<input type="file" data-f="cover" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label>
+            ${hasCover ? '<button type="button" class="cm-file-btn danger" data-act="cover-del">그림 지우기</button>' : ''}
+            <input class="cm-in small color" data-f="coverColor" value="${esc(d.coverColor)}" placeholder="${DEFAULT_COVER}" aria-label="배경 색 (#RRGGBB)" maxlength="7">
+            <input type="color" data-f="coverColorPick" value="${pickerColor}" aria-label="배경 색 고르기">
+          </div>
+          <p class="cm-edit-help">그림이 있으면 그림, 없으면 이 색이 보여. 색을 비우면 기본 연보라.</p>
+        </div>
+        <div class="cm-field">
+          <h3>한 줄 소개</h3>
+          <input class="cm-in" data-f="tagline" value="${esc(d.tagline)}" placeholder="이 캐릭터를 한 줄로" maxlength="200">
+        </div>
         ${INFO_LABELS.map(it => `
           <div class="cm-field">
             <h3>${esc(it.label)}</h3>
@@ -1343,12 +1394,40 @@ function onCardInput(ev) {
   switch (el.dataset.f) {
     case 'name': d.name = el.value; break;
     case 'note': d.note = el.value; break;
+    case 'tagline': d.tagline = el.value; break;
+    case 'coverColor': {
+      // 적는 중에는 다시 그리지 않고(글자 칸 포커스 유지) 배경 칸과 색 고르기만 맞춘다.
+      d.coverColor = el.value.trim();
+      const hex = normalizeColor(d.coverColor);
+      if (hex) document.querySelector('#cardCol [data-f="coverColorPick"]').value = hex;
+      syncCoverPreview();
+      break;
+    }
+    case 'coverColorPick': {
+      d.coverColor = el.value.toUpperCase();
+      document.querySelector('#cardCol [data-f="coverColor"]').value = d.coverColor;
+      syncCoverPreview();
+      break;
+    }
     case 'info': d.info[el.dataset.key] = el.value; break;
     case 'sec-title': d.sections[Number(el.dataset.i)].title = el.value; break;
     case 'sec-content': d.sections[Number(el.dataset.i)].content = el.value; break;
     default: return;
   }
   markDirty();
+}
+
+function syncCoverPreview() {
+  const e = S.byId.get(S.sel);
+  const cover = document.querySelector('#cardCol .cm-cover');
+  if (e && cover && S.edit) cover.setAttribute('style', coverStyle(e.c, { ...S.edit, coverColor: normalizeColor(S.edit.coverColor) || '' }));
+}
+
+// 고른 그림 파일 검사(A컷·배경 같은 규칙: 서버의 PORTRAIT_EXTS · 15MB와 맞춤)
+function checkImageFile(file) {
+  if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) { showToast('png·jpg·webp·gif만 올릴 수 있어요'); return false; }
+  if (file.size > 15 * 1024 * 1024) { showToast('15MB까지만 올릴 수 있어요'); return false; }
+  return true;
 }
 
 function onCardChange(ev) {
@@ -1368,13 +1447,22 @@ function onCardChange(ev) {
     case 'group': d.group = el.value; markDirty(); break;
     case 'portrait': {
       const file = el.files && el.files[0];
-      if (!file) return;
-      if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) { showToast('png·jpg·webp·gif만 올릴 수 있어요'); return; }
-      if (file.size > 15 * 1024 * 1024) { showToast('15MB까지만 올릴 수 있어요'); return; }
+      if (!file || !checkImageFile(file)) return;
       if (d.portraitPreview) URL.revokeObjectURL(d.portraitPreview);
       d.portraitFile = file;
       d.portraitPreview = URL.createObjectURL(file);
       d.portraitDelete = false;
+      markDirty();
+      renderCard();
+      break;
+    }
+    case 'cover': {
+      const file = el.files && el.files[0];
+      if (!file || !checkImageFile(file)) return;
+      if (d.coverPreview) URL.revokeObjectURL(d.coverPreview);
+      d.coverFile = file;
+      d.coverPreview = URL.createObjectURL(file);
+      d.coverDelete = false;
       markDirty();
       renderCard();
       break;
@@ -1392,6 +1480,13 @@ async function onCardClick(ev) {
     case 'cancel-edit': return cancelEdit();
     case 'save-edit': return saveEdit();
     case 'delete-this': return deleteCharacter(S.sel);
+    case 'cover-del':
+      if (d.coverPreview) URL.revokeObjectURL(d.coverPreview);
+      d.coverFile = null;
+      d.coverPreview = null;
+      d.coverDelete = !!S.byId.get(d.id)?.c.coverUrl;
+      markDirty();
+      return renderCard();
     case 'portrait-del':
       if (d.portraitPreview) URL.revokeObjectURL(d.portraitPreview);
       d.portraitFile = null;
@@ -1465,6 +1560,9 @@ async function saveEdit() {
     .map(s => ({ title: s.title.trim(), content: s.content.trim() }))
     .filter(s => s.title || s.content);
   const moving = d.owner !== e.owner.name || d.group !== e.sub.label;
+  const coverColor = normalizeColor(d.coverColor);
+  if (coverColor === null) { showToast('배경 색은 #RRGGBB 꼴로 적어주세요 (예: #D5CDE9)'); return false; }
+  const fields = { name, gender: d.gender, isCouple: d.isCouple, note: d.note.trim(), tagline: d.tagline.trim(), coverColor, info, customSections };
 
   S.busy = true;
   setCardBusy(true);
@@ -1476,31 +1574,39 @@ async function saveEdit() {
       const next = structuredClone(S.tree);
       const found = findInTree(next, d.id);
       if (!found) throw new Error('not_found');
-      Object.assign(found.char, { name, gender: d.gender, isCouple: d.isCouple, note: d.note.trim(), info, customSections });
+      // 트리 저장은 옮기기만 맡는다. 한 줄 소개·배경 색은 트리 저장이 다루지 않으므로 아래에서 같이 저장한다.
       found.sub.characters.splice(found.index, 1);
       const to = next.owners.find(o => o.name === d.owner).subgroups.find(s => s.label === d.group);
       to.characters.push(found.char);
-      tree = await API.saveCharacterTree(next);
-    } else {
-      tree = await API.updateCharacter(d.id, { name, gender: d.gender, isCouple: d.isCouple, note: d.note.trim(), info, customSections });
+      await API.saveCharacterTree(next);
     }
+    tree = await API.updateCharacter(d.id, fields);
 
-    // A컷은 글 내용을 저장한 뒤 따로 올린다/지운다.
+    // 그림(A컷 · 배경)은 글 내용을 저장한 뒤 따로 올린다/지운다.
     let portraitFailed = false;
-    try {
-      if (d.portraitFile) await API.uploadCharacterPortrait(d.id, d.portraitFile);
-      else if (d.portraitDelete) await API.deleteCharacterPortrait(d.id);
-      if (d.portraitFile || d.portraitDelete) tree = await API.getCharacters();
-    } catch (err) {
-      console.error(err);
-      portraitFailed = true;
+    const imageJobs = [
+      [d.portraitFile, d.portraitDelete, API.uploadCharacterPortrait, API.deleteCharacterPortrait],
+      [d.coverFile, d.coverDelete, API.uploadCharacterCover, API.deleteCharacterCover],
+    ];
+    let imagesChanged = false;
+    for (const [file, del, upload, remove] of imageJobs) {
+      if (!file && !del) continue;
+      imagesChanged = true;
+      try {
+        if (file) await upload(d.id, file);
+        else await remove(d.id);
+      } catch (err) {
+        console.error(err);
+        portraitFailed = true;
+      }
     }
+    if (imagesChanged) tree = await API.getCharacters();
 
     endEdit();
     // 소속을 옮겼으면 옮긴 곳이 보이도록 오너·그룹도 따라간다.
     if (moving && S.owner !== 'all') { S.owner = d.owner; S.group = S.group === 'all' ? 'all' : d.group; }
     applyTree(tree);
-    showToast(portraitFailed ? '설정은 저장했지만 A컷 저장에 실패했어요' : '저장했어요');
+    showToast(portraitFailed ? '설정은 저장했지만 그림 저장에 실패했어요' : '저장했어요');
     setSyncStatus(true);
     return true;
   } catch (err) {
