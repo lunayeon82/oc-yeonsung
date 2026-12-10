@@ -296,6 +296,10 @@ router.put('/:id', requireApiKey, (req, res) => {
   if (!newName) return res.status(400).json({ error: 'bad_request' });
   const taken = nameOwner(newName, id);
   if (taken) return res.status(409).json({ error: 'name_taken', name: newName, owner: taken.owner, group: taken.grp });
+  // 사는 구역: 지도 정의(public/assets/map/*.js)의 구역 키. 짧은 영문 키 또는 빈 값만 받는다.
+  if (body.region != null && body.region !== '' && !/^[A-Za-z]{1,8}$/.test(body.region)) {
+    return res.status(400).json({ error: 'bad_region' });
+  }
   // 배경 색: '#RRGGBB' 또는 빈 값(= 기본 연보라). 그 밖의 값은 거절한다.
   if (body.coverColor != null && body.coverColor !== '' && !COLOR_RE.test(body.coverColor)) {
     return res.status(400).json({ error: 'bad_color' });
@@ -304,7 +308,7 @@ router.put('/:id', requireApiKey, (req, res) => {
   db.transaction(() => {
     db.prepare(`UPDATE oc_characters SET
       name = @name, gender = @gender, is_couple = @isCouple, note = @note,
-      tagline = @tagline, cover_color = @coverColor,
+      tagline = @tagline, cover_color = @coverColor, region = @region,
       info_look = @look, info_vibe = @vibe, info_speech = @speech, info_speech_ex = @speechEx,
       info_personality = @personality, info_habits = @habits
       WHERE id = @id`).run({
@@ -315,6 +319,7 @@ router.put('/:id', requireApiKey, (req, res) => {
       note: body.note ?? existing.note,
       tagline: body.tagline != null ? (String(body.tagline).trim() || null) : existing.tagline,
       coverColor: body.coverColor != null ? (body.coverColor || null) : existing.cover_color,
+      region: body.region != null ? (body.region || null) : existing.region,
       look: info.look ?? existing.info_look,
       vibe: info.vibe ?? existing.info_vibe,
       speech: info.speech ?? existing.info_speech,

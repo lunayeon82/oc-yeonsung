@@ -604,8 +604,107 @@
   .cb-chip[aria-pressed="true"] { background: #A58FC9; border-color: #A58FC9; color: #fff; }
   .modal-actions .cb-delete { margin-right: auto; color: #B0455A; }
 
+  /* ── 지도 칸 (값은 docs/character-map/mock/Characters.dc.html 그대로) ── */
+  .cm-map-col { flex: 3 1 420px; min-width: 0; position: relative; padding-top: 22px; }
+  .cm-main.with-map .cm-card-col { flex: 2 1 320px; }
+  .mp-ribbon {
+    position: absolute; z-index: 2; left: 50%; top: 0; transform: translateX(-50%);
+    margin: 0; white-space: nowrap; padding: 8px 44px 10px;
+    font-family: 'Jua', 'ko-font', sans-serif; font-size: 24px; color: #6B5320;
+    background: #F7D866; box-shadow: 0 5px 0 #D9B640;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%, 16px 50%);
+  }
+  .mp-sea {
+    position: relative; border-radius: 32px; overflow: hidden;
+    border: 4px solid #FFFFFF; box-shadow: 0 10px 0 rgba(120,100,160,.2);
+    background-color: #A9DDD2;
+    background-image: radial-gradient(circle at 50% 130%, transparent 10px, rgba(255,255,255,.45) 11px, transparent 12px);
+    background-size: 44px 22px;
+    container-type: inline-size;
+  }
+  .mp-lw { position: absolute; transition: all .55s cubic-bezier(.2,.7,.2,1); }
+  .mp-lw.coast {
+    filter: drop-shadow(2px 0 0 #FFFBF0) drop-shadow(-2px 0 0 #FFFBF0) drop-shadow(0 2px 0 #FFFBF0) drop-shadow(0 -2px 0 #FFFBF0) drop-shadow(0 6px 0 rgba(50,90,120,.22));
+  }
+  .mp-land { position: absolute; inset: 0; box-sizing: border-box; overflow: hidden; }
+  .mp-img {
+    position: absolute; inset: -8%; background-size: cover; background-position: center;
+    transition: opacity .6s; animation: mp-kb 22s ease-in-out infinite alternate;
+  }
+  .mp-minor {
+    position: absolute; margin: 0; transform: translate(-50%, -50%); white-space: nowrap;
+    padding: 3px 10px; border-radius: 10px; background: rgba(255,255,255,.85);
+    font-size: 12px; font-weight: 700; color: #3A4460; pointer-events: none;
+  }
+  @media (max-width: 640px) { .mp-minor { display: none; } }
+  .mp-spot {
+    position: absolute; transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 5;
+  }
+  .mp-spot.on { z-index: 6; }
+  .mp-spot.open { z-index: 9; }
+  .mp-chip {
+    margin: 0; white-space: nowrap; padding: 4px 12px; border: 0; border-radius: 12px;
+    font-family: 'Jua', 'ko-font', sans-serif; font-size: 14px; line-height: 1.3; color: #4A3F5C;
+    background: #FFFFFF; box-shadow: 0 3px 0 rgba(120,100,160,.25); transition: all .3s; cursor: pointer;
+  }
+  .mp-spot.on .mp-chip { background: #F7D866; color: #6B5320; box-shadow: 0 3px 0 #D9B640; }
+  .mp-pins { display: flex; align-items: center; gap: 5px; }
+  .mp-pin {
+    position: relative; flex: none; width: 44px; height: 44px; padding: 0; overflow: hidden;
+    border-radius: 50%; border: 3px solid #FFFFFF; background: #E4DCEF; cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,.25); transition: box-shadow .3s;
+    animation: mp-bob 3.2s ease-in-out infinite;
+  }
+  .mp-pin[aria-pressed="true"] { box-shadow: 0 0 0 4px #C9A35A, 0 6px 14px rgba(0,0,0,.3); }
+  .mp-pin img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mp-pin .cm-initial { font-size: 17px; }
+  .mp-more {
+    display: none; position: relative; z-index: 10; align-items: center; justify-content: center;
+    min-width: 30px; height: 30px; padding: 0 7px; border-radius: 15px; border: 2px solid #FFFFFF;
+    background: #4A3F5C; color: #FFFFFF; font-family: 'Jua', 'ko-font', sans-serif; font-size: 13px; cursor: pointer;
+  }
+  /* 핀 겹침: 화면 폭이 아니라 지도 칸 폭 기준 */
+  @container (max-width: 640px) {
+    .mp-pins { gap: 0; padding-left: 20px; }
+    .mp-pin { margin-left: -20px; }
+    .mp-pin.lead { order: -1; }
+  }
+  @container (max-width: 400px) {
+    .mp-pins { padding-left: 0; }
+    .mp-pin { margin-left: 0; }
+    .mp-pin.rest { display: none; }
+    .mp-more { display: inline-flex; margin-left: -6px; }
+  }
+  .mp-pop {
+    position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 8px;
+    padding: 10px 12px; border-radius: 20px; background: #FBF7EF; border: 3px solid #FFFFFF;
+    box-shadow: 0 6px 0 rgba(120,100,160,.25); display: flex; gap: 8px;
+  }
+  .mp-pop button {
+    display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 52px; padding: 4px 2px;
+    border: 0; background: none; font-family: 'Jua', 'ko-font', sans-serif; font-size: 12px; color: #4A3F5C;
+    white-space: nowrap; cursor: pointer;
+  }
+  .mp-pop .mp-face {
+    width: 44px; height: 44px; border-radius: 50%; border: 3px solid #FFFFFF; overflow: hidden;
+    background: #E4DCEF; box-shadow: 0 3px 0 rgba(120,100,160,.25);
+  }
+  .mp-pop button[aria-pressed="true"] .mp-face { box-shadow: 0 0 0 3px #C9A35A; }
+  .mp-pop .mp-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mp-flakes { position: absolute; inset: 0; pointer-events: none; }
+  .mp-flakes span { position: absolute; top: -6%; border-radius: 60% 40% 60% 40%; opacity: .85; animation: mp-fall linear infinite; }
+  .mp-empty { margin: 10px 0 0; font-size: 12.5px; color: #7A6A99; text-align: center; }
+  @keyframes mp-kb { from { transform: scale(1); } to { transform: scale(1.14) translate(2%, -2%); } }
+  @keyframes mp-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+  @keyframes mp-fall { from { top: -6%; transform: translateX(0) rotate(0); } to { top: 106%; transform: translateX(40px) rotate(320deg); } }
+  @media (max-width: 480px) { .mp-ribbon { font-size: 17px; padding: 5px 30px 6px; } }
+
   @media (prefers-reduced-motion: reduce) {
     .cm-undo { transition: none; }
+    .mp-img, .mp-pin, .mp-flakes span { animation: none; }
+    .mp-lw, .mp-chip, .mp-img, .mp-pin { transition: none; }
+    .mp-flakes { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     .cm-card.anim-a, .cm-card.anim-b { animation: none; }
@@ -768,6 +867,7 @@
 <script src="assets/personal-nav.js"></script>
 <script src="assets/api.js"></script>
 <script src="assets/confirm-modal.js"></script>
+<script src="assets/map/haji-map.js"></script>
 <script>
 // ── 고정 설정 칸 (oc_characters.info_*) ──
 const INFO_LABELS = [
@@ -812,6 +912,8 @@ const S = {
   sel: null,       // 고른 캐릭터 id
   flip: false,     // 카드 전환 애니메이션을 다시 걸기 위한 토글
   manage: false,   // 관리 모드 (그룹 줄 아래 도구 + 얼굴 칸 −)
+  map: false,      // 지도 보기 (지도가 있는 오너일 때만)
+  mapOpen: null,   // 지도에서 말풍선이 펼쳐진 구역 키
   edit: null,      // 카드 편집 중일 때의 초안 (아래 startEdit 참고)
   dirty: false,    // 편집 초안에 저장 안 한 내용이 있는지
   busy: false,     // 저장 중 (중복 저장 막기)
@@ -903,14 +1005,21 @@ async function load() {
 
   app.innerHTML = `
     <section class="cm-picker cm-panel" id="picker" aria-label="캐릭터 고르기"></section>
+    <section class="cm-map-col" id="mapCol" aria-label="주민 지도" hidden></section>
     <section class="cm-card-col" id="cardCol" aria-label="캐릭터 소개" aria-live="polite"></section>`;
   document.getElementById('picker').addEventListener('click', onPickerClick);
+  document.getElementById('mapCol').addEventListener('click', onMapClick);
+  // 말풍선 바깥을 누르면 닫는다.
+  document.addEventListener('click', (ev) => {
+    if (S.mapOpen && !ev.target.closest('.mp-spot')) { S.mapOpen = null; updateMapSel(); }
+  });
   const cardCol = document.getElementById('cardCol');
   cardCol.addEventListener('click', onCardClick);
   cardCol.addEventListener('input', onCardInput);
   cardCol.addEventListener('change', onCardChange);
   wireModals();
   renderPicker();
+  renderMap();
   renderCard();
   syncUrl();
   updateLayout();
@@ -928,9 +1037,11 @@ function applyTree(tree, { animate = false, select = null } = {}) {
   }
   if (select != null && S.byId.has(select)) revealChar(select);
   if (!S.byId.has(S.sel)) S.sel = null;
+  fixMapGroup();
   ensureSelection();
   if (S.edit && S.edit.id !== S.sel) endEdit();
   renderPicker();
+  renderMap();
   renderCard(animate || S.sel !== prevSel);
   syncUrl();
 }
@@ -963,7 +1074,8 @@ function renderPicker() {
     }<button type="button" class="cm-group-add" data-act="add-combo">+ 조합</button></div>`;
   } else if (S.owner !== 'all') {
     const owner = currentOwner();
-    const tabs = [['all', '모두'], ...(owner?.subgroups || []).map(s => [s.label, s.label])];
+    // 지도에서는 "모두"가 빠진다(그룹마다 세계가 달라서).
+    const tabs = [...(S.map ? [] : [['all', '모두']]), ...(owner?.subgroups || []).map(s => [s.label, s.label])];
     html += `<div class="cm-groups" role="group" aria-label="그룹 고르기">${
       tabs.map(([key, label]) => `
         <button type="button" class="cm-group" data-group="${esc(key)}" aria-pressed="${S.group === key}"><span>${esc(label)}</span></button>`).join('')
@@ -972,12 +1084,12 @@ function renderPicker() {
 
   // 보기 · 관리 줄. 목록|지도 스위치는 지도가 있는 오너(하지)일 때만.
   // 조합 탭의 "관리"는 조합 순서(◀ ▶)만 다룬다 — 거기서 캐릭터를 지우면 헷갈리므로 얼굴 칸 −는 없다.
-  const hasMap = S.owner === '하지';
+  const hasMap = !!mapDef();
   const canManage = S.owner !== 'combo' || S.combos.length > 1;
   html += `<div class="cm-tools">
     ${hasMap ? `<div class="cm-switch" role="group" aria-label="보는 방식">
-      <button type="button" aria-pressed="true">목록</button>
-      <button type="button" aria-pressed="false" disabled title="지도는 준비 중이에요">지도</button>
+      <button type="button" data-act="view-list" aria-pressed="${!S.map}">목록</button>
+      <button type="button" data-act="view-map" aria-pressed="${S.map}">지도</button>
     </div>` : ''}
     ${canManage ? `<button type="button" class="cm-manage" data-act="manage" aria-pressed="${S.manage}">${S.manage ? '관리 끝내기' : '관리'}</button>` : ''}
   </div>`;
@@ -1099,6 +1211,8 @@ async function onPickerClick(ev) {
   }
   switch (d.act) {
     case 'manage': return toggleManage();
+    case 'view-list': return setMapView(false);
+    case 'view-map': return setMapView(true);
     case 'add-char': return openAddChar();
     case 'add-group': return openGroupModal(null);
     case 'del-char': return deleteCharacter(Number(d.id));
@@ -1118,8 +1232,11 @@ async function pickOwner(owner) {
   const prevSel = S.sel;
   S.owner = owner;
   S.group = owner === 'combo' ? (S.combos[0]?.id ?? null) : 'all';
+  S.mapOpen = null;
+  fixMapGroup();
   ensureSelection();
   renderPicker();
+  renderMap();
   if (S.sel !== prevSel) { renderCard(true); syncUrl(); }
 }
 
@@ -1128,8 +1245,10 @@ async function pickGroup(group) {
   if (!(await leaveEdit())) return;
   const prevSel = S.sel;
   S.group = group;
+  S.mapOpen = null;
   ensureSelection();
   renderPicker();
+  renderMap();
   if (S.sel !== prevSel) { renderCard(true); syncUrl(); }
 }
 
@@ -1141,6 +1260,8 @@ async function pickChar(id, fromList) {
   document.querySelectorAll('#picker .cm-face').forEach(b => {
     b.setAttribute('aria-pressed', String(Number(b.dataset.char) === id));
   });
+  S.mapOpen = null;
+  updateMapSel();
   renderCard(true);
   syncUrl();
   if (fromList) scrollToCardIfStacked();
@@ -1170,6 +1291,186 @@ function scrollToCardIfStacked() {
   const card = document.getElementById('cardCol');
   if (!card || !isStacked()) return;
   card.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+}
+
+// ── 지도 ──
+// 지도 정의는 public/assets/map/haji-map.js(전역 OwnerMaps). 지도가 있는 오너를 골랐을 때만 "목록 | 지도"가 보인다.
+function mapFor(ownerName) { return (window.OwnerMaps || {})[ownerName] || null; }
+function mapDef() { return S.owner !== 'all' && S.owner !== 'combo' ? mapFor(S.owner) : null; }
+
+// 지도 보기에서는 그룹 "모두"가 없다. "모두"였으면 고른 캐릭터의 그룹(없으면 첫 그룹)으로 넘어간다.
+function fixMapGroup() {
+  if (S.map && !mapDef()) S.map = false;
+  if (!S.map || S.group !== 'all') return;
+  const e = S.byId.get(S.sel);
+  S.group = e && e.owner.name === S.owner ? e.sub.label : (currentOwner()?.subgroups[0]?.label ?? 'all');
+}
+
+async function setMapView(on) {
+  if (on === S.map) return;
+  const prevSel = S.sel;
+  S.map = on;
+  S.mapOpen = null;
+  fixMapGroup();
+  ensureSelection();
+  if (S.edit && S.edit.id !== S.sel) endEdit();
+  renderPicker();
+  renderMap();
+  if (S.sel !== prevSel) { renderCard(true); syncUrl(); }
+}
+
+// 다각형 좌표 → 감싸는 상자(%)와 clip-path (시안의 poly와 같은 계산)
+function mapPoly(pts, W, H) {
+  const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const cp = pts.map(q => `${((q[0] - x0) / (x1 - x0) * 100).toFixed(1)}% ${((q[1] - y0) / (y1 - y0) * 100).toFixed(1)}%`).join(', ');
+  return {
+    box: `left: ${(x0 / W * 100).toFixed(2)}%; top: ${(y0 / H * 100).toFixed(2)}%; width: ${((x1 - x0) / W * 100).toFixed(2)}%; height: ${((y1 - y0) / H * 100).toFixed(2)}%;`,
+    clip: `clip-path: polygon(${cp});`,
+  };
+}
+
+function pinFaceHtml(c) {
+  const src = c.portraitThumbUrl || c.portraitUrl;
+  return src ? `<img src="${esc(src)}" alt="" loading="lazy">` : initialHtml(c);
+}
+
+// 지금 지도에 보이는 세계와 주민(이 그룹 사람 중 사는 구역이 정해진 사람)
+function mapContext() {
+  const def = mapDef();
+  if (!S.map || !def || S.group === 'all') return null;
+  const world = def.worldOf(S.group);
+  const people = visibleEntries().filter(e => def.regions[e.c.region]?.world === world);
+  return { def, world, W: def.worlds[world], people };
+}
+
+// 지도 전체를 그린다(세계 · 그룹 · 트리가 바뀔 때). 고른 캐릭터에 따라 바뀌는 부분은 updateMapSel이 맡는다.
+function renderMap() {
+  const col = document.getElementById('mapCol');
+  const app = document.getElementById('app');
+  if (!col) return;
+  const ctx = mapContext();
+  col.hidden = !ctx;
+  app.classList.toggle('with-map', !!ctx);
+  if (!ctx) { col.innerHTML = ''; updateLayout(); return; }
+  const { def, world, W, people } = ctx;
+  const [mw, mh] = W.size;
+  const img = (file, extra = '') => `<div class="mp-img" style="background-image: url('${def.img(file)}'); ${extra}"></div>`;
+  let lands = '';
+
+  if (world === 'owin') {
+    const circ = (r) => `left: ${W.circles.center[0]}%; top: ${W.circles.center[1]}%; width: ${(r * 2 / mw * 100).toFixed(2)}%; height: ${(r * 2 / mh * 100).toFixed(2)}%; transform: translate(-50%, -50%);`;
+    lands += `<div class="mp-lw" style="${circ(W.circles.paving)} z-index: 0;"><div class="mp-land" style="border-radius: 50%; border: 6px solid #A39478; background-color: #D8CCB3; box-shadow: 0 7px 0 rgba(50,90,120,.25), inset 0 0 0 4px #EDE4CF, inset 0 0 0 6px #A39478; background-image: radial-gradient(ellipse at center, rgba(110,96,72,.22) 0 38%, transparent 42%), radial-gradient(ellipse at center, rgba(255,250,235,.35) 0 38%, transparent 42%); background-size: 20px 13px, 20px 13px; background-position: 0 0, 10px 6.5px;"></div></div>`;
+    for (const p of W.petals) {
+      const g = mapPoly(p.pts, mw, mh);
+      lands += `<div class="mp-lw coast" data-land="${p.key}" data-base="1" style="${g.box}"><div class="mp-land" style="${g.clip} background-color: ${p.color};">${img(def.regions[p.key].img)}</div></div>`;
+    }
+    lands += `<div class="mp-lw" style="${circ(W.circles.wall)} z-index: 3;"><div class="mp-land" style="border-radius: 50%; border: 3px solid #C9B58F; background-color: #EFE3CC; box-shadow: 0 6px 0 rgba(50,90,120,.22); background-image: repeating-radial-gradient(circle, transparent 0 11px, rgba(150,125,85,.28) 11px 12px);"></div></div>`;
+    lands += `<div class="mp-lw" data-land="c" data-fixed="1" style="${circ(W.circles.middle)} z-index: 3;"><div class="mp-land" style="border-radius: 50%; border: 3px solid #FFFBF0; background-color: #F6B7C6; box-shadow: 0 0 0 4px rgba(255,255,255,.35), 0 6px 0 rgba(50,90,120,.22);">${img(def.regions.c.img)}</div></div>`;
+  } else {
+    for (const l of W.lands) {
+      const g = mapPoly(l.pts, mw, mh);
+      const r = l.key ? def.regions[l.key] : null;
+      let inner = '';
+      if (r && r.img2) {
+        // 린드홀: 왼쪽 린드홀 + 오른쪽 베르겐트, 가운데 경계는 마스크로 흐리게
+        inner = img(r.img, 'inset: -8% 28% -8% -8%; -webkit-mask-image: linear-gradient(90deg, #000 62%, transparent 100%); mask-image: linear-gradient(90deg, #000 62%, transparent 100%);')
+          + `<div class="mp-img" style="background-image: url('${def.img(r.img2)}'); inset: -8% -8% -8% 44%; opacity: .55; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 42%); mask-image: linear-gradient(90deg, transparent 0, #000 42%);"></div>`;
+      } else if (r) {
+        inner = img(r.img);
+      }
+      lands += `<div class="mp-lw coast" ${l.key ? `data-land="${l.key}" data-base="0"` : ''} style="${g.box} z-index: 0;"><div class="mp-land" style="${g.clip} background-color: ${l.color};">${inner}</div></div>`;
+    }
+  }
+
+  const minor = W.minorLabels.map(([name, x, y]) => `<p class="mp-minor" style="left: ${x}%; top: ${y}%;">${esc(name)}</p>`).join('');
+  const spots = W.spots.map(([key, x, y]) => {
+    const here = people.filter(e => e.c.region === key);
+    const label = def.regions[key].label;
+    return `<div class="mp-spot" data-spot="${key}" style="left: ${x}%; top: ${y}%;">
+      <button type="button" class="mp-chip" data-act="map-open" data-region="${key}" aria-expanded="false" aria-label="${esc(label)} 주민 ${here.length}명 펼치기">${esc(label)}</button>
+      ${here.length ? `<div class="mp-pins">${here.map((e, i) => `<button type="button" class="mp-pin" data-char="${e.c.id}" aria-label="${esc(e.c.name)} 보기" title="${esc(e.c.name)}" style="animation-delay: ${i * 0.6}s">${pinFaceHtml(e.c)}</button>`).join('')}${
+        here.length > 1 ? `<button type="button" class="mp-more" data-act="map-open" data-region="${key}" aria-label="${esc(label)} 주민 ${here.length}명 펼치기">+${here.length - 1}</button>` : ''}</div>` : ''}
+      <div class="mp-pop-slot"></div>
+    </div>`;
+  }).join('');
+
+  const homeless = visibleEntries().length - people.length;
+  col.innerHTML = `<p class="mp-ribbon">${esc(def.ribbon)}</p>
+    <div class="mp-sea" style="aspect-ratio: ${W.aspect};">${lands}${minor}${spots}<div class="mp-flakes" aria-hidden="true"></div></div>
+    ${homeless ? `<p class="mp-empty">사는 구역이 안 정해진 캐릭터 ${homeless}명은 지도에 안 보여요(카드 편집에서 정할 수 있어요).</p>` : ''}`;
+  col.dataset.flakes = '';
+  updateMapSel();
+  updateLayout();
+}
+
+// 고른 캐릭터에 따라: 사는 땅 밝게 · 이름표 노랑 · 핀 테두리 · 포갤 때 맨 위 · 흩날림 · 말풍선
+function updateMapSel() {
+  const col = document.getElementById('mapCol');
+  const ctx = mapContext();
+  if (!col || !ctx || col.hidden) return;
+  const { def, world, people } = ctx;
+  const cur = people.find(e => e.c.id === S.sel) || null;
+  const region = cur ? cur.c.region : null;
+
+  col.querySelectorAll('[data-land]').forEach(el => {
+    const key = el.dataset.land;
+    const on = key === region;
+    const photo = el.querySelector('.mp-img');
+    if (el.dataset.fixed) { // 오윈 중앙 원: 크기는 그대로, 밝기만
+      if (photo) photo.style.opacity = on ? '.95' : '.6';
+      return;
+    }
+    const base = Number(el.dataset.base);
+    el.style.zIndex = String(on ? base + 1 : base);
+    el.style.transform = `scale(${on ? (world === 'nimo' ? 1.05 : 1.04) : 1})`;
+    if (photo) photo.style.opacity = on ? '.95' : (def.regions[key]?.minor ? '.6' : (world === 'nimo' ? '.35' : '.3'));
+  });
+
+  col.querySelectorAll('.mp-spot').forEach(spot => {
+    const key = spot.dataset.spot;
+    const here = people.filter(e => e.c.region === key);
+    const leadIdx = Math.max(0, here.findIndex(e => e.c.id === S.sel));
+    const open = S.mapOpen === key && here.length > 0;
+    spot.classList.toggle('on', key === region);
+    spot.classList.toggle('open', open);
+    spot.querySelectorAll('[data-act="map-open"]').forEach(b => b.setAttribute('aria-expanded', String(open)));
+    spot.querySelectorAll('.mp-pin').forEach((pin, i) => {
+      pin.setAttribute('aria-pressed', String(Number(pin.dataset.char) === S.sel));
+      pin.classList.toggle('lead', i === leadIdx);
+      pin.classList.toggle('rest', i !== leadIdx);
+      pin.style.zIndex = String(i === leadIdx ? 9 : here.length - i);
+    });
+    spot.querySelector('.mp-pop-slot').innerHTML = open
+      ? `<div class="mp-pop" role="group" aria-label="${esc(def.regions[key].label)} 주민">${here.map(e => `
+          <button type="button" data-char="${e.c.id}" data-close-pop="1" aria-pressed="${e.c.id === S.sel}"><span class="mp-face" aria-hidden="true">${pinFaceHtml(e.c)}</span>${esc(e.c.name)}</button>`).join('')}</div>`
+      : '';
+  });
+
+  // 흩날림: 고른 캐릭터가 사는 구역의 색으로 14조각
+  const fl = region ? def.regions[region]?.fl : null;
+  const flakeKey = fl ? region : '';
+  if (col.dataset.flakes !== flakeKey) {
+    col.dataset.flakes = flakeKey;
+    col.querySelector('.mp-flakes').innerHTML = fl ? Array.from({ length: 14 }, (_, i) =>
+      `<span style="left: ${(i * 37 + 11) % 100}%; width: ${fl[1]}px; height: ${fl[2]}px; background: ${fl[0]}; animation-duration: ${7 + (i % 5) * 1.7}s; animation-delay: ${-(i * 1.3)}s;"></span>`).join('') : '';
+  }
+}
+
+async function onMapClick(ev) {
+  const btn = ev.target.closest('button');
+  if (!btn) return;
+  if (btn.dataset.act === 'map-open') {
+    const key = btn.dataset.region;
+    S.mapOpen = S.mapOpen === key ? null : key;
+    updateMapSel();
+    return;
+  }
+  if (btn.dataset.char != null) {
+    if (btn.dataset.closePop) S.mapOpen = null;
+    await pickChar(Number(btn.dataset.char), false);
+    updateMapSel();
+  }
 }
 
 // ── 캐릭터 카드 (보기) ──
@@ -1274,6 +1575,7 @@ function startEdit() {
     note: c.note || '',
     tagline: c.tagline || '',
     coverColor: c.coverColor || '',
+    region: c.region || '',
     owner: e.owner.name,
     group: e.sub.label,
     info: Object.fromEntries(INFO_LABELS.map(it => [it.key, info[it.key] || ''])),
@@ -1356,6 +1658,7 @@ function editCardHtml(e, anim) {
           </div>
           <p class="cm-edit-help">그림이 있으면 그림, 없으면 이 색이 보여. 색을 비우면 기본 연보라.</p>
         </div>
+        ${regionFieldHtml(d)}
         <div class="cm-field">
           <h3>한 줄 소개</h3>
           <input class="cm-in" data-f="tagline" value="${esc(d.tagline)}" placeholder="이 캐릭터를 한 줄로" maxlength="200">
@@ -1421,6 +1724,26 @@ function onCardInput(ev) {
   markDirty();
 }
 
+// "사는 구역": 지도가 있는 오너(하지)일 때만. 소속 그룹의 세계(오윈/니모) 구역을 먼저 보여 준다.
+function regionFieldHtml(d) {
+  const def = mapFor(d.owner);
+  if (!def) return '';
+  const world = def.worldOf(d.group);
+  const opt = (k) => `<option value="${k}" ${d.region === k ? 'selected' : ''}>${esc(def.regions[k].label)}</option>`;
+  const other = world === 'owin' ? 'nimo' : 'owin';
+  const worldName = { owin: '오윈', nimo: '니모' };
+  return `<div class="cm-field">
+    <h3>사는 구역</h3>
+    <div class="cm-row">
+      <select class="cm-in" data-f="region" aria-label="사는 구역">
+        <option value="">정하지 않음 (지도에 안 나옴)</option>
+        <optgroup label="${worldName[world]} (${esc(d.group)})">${def.homeRegions(world).map(opt).join('')}</optgroup>
+        <optgroup label="${worldName[other]}">${def.homeRegions(other).map(opt).join('')}</optgroup>
+      </select>
+    </div>
+  </div>`;
+}
+
 function syncCoverPreview() {
   const e = S.byId.get(S.sel);
   const cover = document.querySelector('#cardCol .cm-cover');
@@ -1448,7 +1771,8 @@ function onCardChange(ev) {
       renderCard();
       break;
     }
-    case 'group': d.group = el.value; markDirty(); break;
+    case 'group': d.group = el.value; markDirty(); renderCard(); break;
+    case 'region': d.region = el.value; markDirty(); break;
     case 'portrait': {
       const file = el.files && el.files[0];
       if (!file || !checkImageFile(file)) return;
@@ -1565,7 +1889,9 @@ async function saveEdit() {
   const moving = d.owner !== e.owner.name || d.group !== e.sub.label;
   const coverColor = normalizeColor(d.coverColor);
   if (coverColor === null) { showToast('배경 색은 #RRGGBB 꼴로 적어주세요 (예: #D5CDE9)'); return false; }
-  const fields = { name, gender: d.gender, isCouple: d.isCouple, note: d.note.trim(), tagline: d.tagline.trim(), coverColor, info, customSections };
+  // 사는 구역은 지도가 있는 오너일 때만 남긴다(지도 없는 오너로 옮기면 비움).
+  const region = mapFor(d.owner) ? d.region : '';
+  const fields = { name, gender: d.gender, isCouple: d.isCouple, note: d.note.trim(), tagline: d.tagline.trim(), coverColor, region, info, customSections };
 
   S.busy = true;
   setCardBusy(true);
