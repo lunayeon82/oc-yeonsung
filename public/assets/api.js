@@ -31,6 +31,7 @@
       try { detail = (await res.json()).error || ''; } catch { /* ignore */ }
       const err = new Error(`API ${method} ${path} failed: ${res.status} ${detail}`);
       err.status = res.status;
+      err.code = detail; // 서버가 준 오류 이름(예: name_taken)
       throw err;
     }
     if (res.status === 204) return null;

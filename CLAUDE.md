@@ -872,7 +872,9 @@ API가 아직 없던 시점이라 로컬 파일명을 바꿔 재업로드(`uploa
   (`oc_story_characters`/`oc_image_characters.character_name`)는 전부 **이름**으로 이어져 있고 FK·cascade가 없어서,
   캐릭터를 지워도 이 행들은 안 지워지고 되돌리면 그대로 다시 맞물린다. 표정 그림(`oc_emotes.char_name`, 예: `Hye_I-rin`)은
   애초에 캐릭터 행과 연결이 없다(로마자 이름 기준). `node .scratch/test-links.js`로 확인(6/6).
-  반대로, **캐릭터 이름을 바꾸면** 이 셋이 어긋난다(조합 기능 때부터 알려진 한계).
+  **이름 바꾸기(2026.12.11 해결)**: 이름을 저장하면 서버(`characters.js`의 `renameRefs`)가 이 세 곳의 이름도 같이 바꾼다
+  (이미 새 이름이 붙어 있던 곳은 하나로 합침, 맞바꾸기도 안전). 그 대신 **이름은 전체 캐릭터에서 하나만** — 다른 오너에
+  같은 이름이 있으면 409 `name_taken`으로 막는다(카드 저장 · 트리 저장 둘 다). 확인 `node .scratch/test-rename.js`(19/19).
 - **3단계(조합 탭)**: 그룹 줄 자리에 조합 이름들 + `+ 조합`, 멤버 소제목 옆 `편집`(창 안에 조합 삭제).
   조합 탭의 `관리`는 조합 순서(◀ ▶)만 — 얼굴 칸 `−`는 없다(조합 탭에서 캐릭터를 지우면 헷갈려서).
 - **4단계(그림)**: `oc_characters`에 `tagline`·`region`·`cover_path`·`cover_updated_at`·`cover_color` + 문서에 없던

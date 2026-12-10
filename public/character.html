@@ -359,6 +359,10 @@
     padding: 10px 24px;
     border-radius: 100px;
     font-size: 13px;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    text-align: center;
+    line-height: 1.5;
     opacity: 0;
     transition: all 0.3s;
     pointer-events: none;
@@ -1550,10 +1554,9 @@ async function saveEdit() {
   const targetOwner = ownerByName(d.owner);
   const targetSub = targetOwner?.subgroups.find(s => s.label === d.group);
   if (!targetSub) { showToast('소속 그룹을 골라주세요'); return false; }
-  if (targetSub.characters.some(x => x.id !== d.id && x.name === name)) {
-    showToast('같은 그룹에 같은 이름이 이미 있어요');
-    return false;
-  }
+  const taken = nameTakenBy(name, d.id);
+  if (taken) { showToast(nameTakenMsg(taken)); return false; }
+  const renamed = name !== e.c.name;
 
   const info = Object.fromEntries(INFO_LABELS.map(it => [it.key, (d.info[it.key] || '').trim()]));
   const customSections = d.sections
@@ -1602,6 +1605,7 @@ async function saveEdit() {
     }
     if (imagesChanged) tree = await API.getCharacters();
 
+    if (renamed) S.combos = (await API.listCombos().catch(() => null))?.items || S.combos;
     endEdit();
     // 소속을 옮겼으면 옮긴 곳이 보이도록 오너·그룹도 따라간다.
     if (moving && S.owner !== 'all') { S.owner = d.owner; S.group = S.group === 'all' ? 'all' : d.group; }
@@ -1611,7 +1615,7 @@ async function saveEdit() {
     return true;
   } catch (err) {
     console.error(err);
-    showToast('저장 실패. 다시 시도해주세요.');
+    showToast(saveErrorMsg(err));
     setSyncStatus(false);
     setCardBusy(false);
     return false;
@@ -1649,6 +1653,29 @@ window.addEventListener('beforeunload', (ev) => {
 // ── 관리: 트리 저장 ──
 // 관리에서 하는 일(순서·이동·추가·삭제)은 누르는 즉시 PUT /api/characters(전체 교체)로 저장한다.
 // 지금 트리를 복사해 고친 뒤 보내므로, 실패해도 화면의 트리는 그대로다.
+// ── 캐릭터 이름 ──
+// 조합 멤버 · 글 태그 · 그림 태그가 캐릭터를 이름으로 가리키므로, 이름은 전체 캐릭터에서 하나만 쓴다.
+// 이름을 바꾸면 서버가 그 세 곳의 이름도 같이 바꾼다(server/src/routes/characters.js의 renameRefs).
+function nameTakenBy(name, exceptId = null) {
+  return S.entries.find(x => x.c.name === name && x.c.id !== exceptId) || null;
+}
+function nameTakenMsg(e) {
+  return `${e.owner.name} · ${e.sub.label}에 이미 같은 이름(${e.c.name})이 있어요. 이름은 전체 캐릭터에서 하나만 쓸 수 있어요.`;
+}
+function saveErrorMsg(err) {
+  return err?.code === 'name_taken' ? '다른 캐릭터가 이미 같은 이름을 쓰고 있어요.' : '저장 실패. 다시 시도해주세요.';
+}
+// 이름을 바꾼 뒤에는 조합 멤버 이름도 서버에서 바뀌었으므로 다시 받아 온다.
+async function refreshCombos() {
+  try {
+    S.combos = (await API.listCombos()).items || [];
+    renderPicker();
+    renderCard();
+  } catch (err) {
+    console.error(err);
+  }
+}
+
 function findInTree(tree, id) {
   for (const owner of (tree.owners || [])) {
     for (const sub of (owner.subgroups || [])) {
@@ -1674,7 +1701,7 @@ async function saveTree(mutate, { undo = null, done = null } = {}) {
     return true;
   } catch (err) {
     console.error(err);
-    showToast('저장 실패. 다시 시도해주세요.');
+    showToast(saveErrorMsg(err));
     setSyncStatus(false);
     return false;
   } finally {
@@ -1865,10 +1892,9 @@ async function saveQuickEdit() {
   const groupLabel = document.getElementById('qeGroup').value;
   const targetSub = ownerByName(ownerName)?.subgroups.find(s => s.label === groupLabel);
   if (!targetSub) { showToast('그룹을 골라주세요'); return; }
-  if (targetSub.characters.some(c => c.id !== id && c.name === name)) {
-    showToast('같은 그룹에 같은 이름이 이미 있어요');
-    return;
-  }
+  const taken = nameTakenBy(name, id);
+  if (taken) { showToast(nameTakenMsg(taken)); return; }
+  const renamed = name !== e.c.name;
   const gender = Number(document.getElementById('qeGender').value);
   const isCouple = Number(document.getElementById('qeCouple').value);
   const note = document.getElementById('qeNote').value.trim();
@@ -1884,7 +1910,11 @@ async function saveQuickEdit() {
       to.characters.push(found.char);
     }
   });
-  if (ok) { closeModal('quickEditModal'); showToast('저장했어요'); }
+  if (ok) {
+    closeModal('quickEditModal');
+    showToast('저장했어요');
+    if (renamed) await refreshCombos();
+  }
 }
 
 // ── + 캐릭터 ──
@@ -1918,7 +1948,8 @@ async function saveAddChar() {
   if (!name) { showToast('이름을 입력해주세요'); return; }
   const sub = ownerByName(ownerName)?.subgroups.find(s => s.label === groupLabel);
   if (!sub) { showToast('먼저 그룹을 만들어주세요'); return; }
-  if (sub.characters.some(c => c.name === name)) { showToast('그 그룹에 같은 이름이 이미 있어요'); return; }
+  const taken = nameTakenBy(name);
+  if (taken) { showToast(nameTakenMsg(taken)); return; }
   const gender = Number(document.getElementById('acGender').value);
   const isCouple = Number(document.getElementById('acCouple').value);
 
@@ -2115,7 +2146,8 @@ function showToast(msg) {
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(_toastTimer);
-  _toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+  // 긴 안내(예: 이름이 겹친다는 이유)는 읽을 시간만큼 더 띄운다.
+  _toastTimer = setTimeout(() => t.classList.remove('show'), Math.max(2000, msg.length * 90));
 }
 </script>
 </body>

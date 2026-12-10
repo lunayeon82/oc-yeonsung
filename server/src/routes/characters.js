@@ -21,6 +21,53 @@ function uploadPortraitFile(req, res, next) {
   });
 }
 
+// ── 캐릭터 이름 ──
+// 조합 멤버 · 글 태그 · 그림 태그는 캐릭터를 id가 아니라 이름으로 가리킨다. 그래서
+// ① 이름은 전체 캐릭터에서 하나만 쓸 수 있게 막고(겹치면 어느 캐릭터 태그인지 모름)
+// ② 이름을 바꾸면 이 세 곳의 이름도 같이 바꾼다. 이미 새 이름이 붙어 있던 글·그림·조합에서는 하나로 합친다.
+const NAME_REF_TABLES = ['oc_combo_members', 'oc_story_characters', 'oc_image_characters'];
+
+// renames: [[예전 이름, 새 이름], ...]. 트랜잭션 안에서 부른다.
+// 두 캐릭터가 서로 이름을 맞바꾸는 경우에도 섞이지 않도록 임시 이름을 거쳐 두 번에 나눠 바꾼다.
+function renameRefs(renames) {
+  const list = renames.filter(([from, to]) => from && to && from !== to);
+  if (!list.length) return;
+  const temp = (i) => `\u0000rename:${i}`;
+  for (const table of NAME_REF_TABLES) {
+    const toTemp = db.prepare(`UPDATE ${table} SET character_name = ? WHERE character_name = ?`);
+    const toNew = db.prepare(`UPDATE OR IGNORE ${table} SET character_name = ? WHERE character_name = ?`);
+    const dropLeft = db.prepare(`DELETE FROM ${table} WHERE character_name = ?`);
+    list.forEach(([from], i) => toTemp.run(temp(i), from));
+    list.forEach(([, to], i) => {
+      toNew.run(to, temp(i));
+      dropLeft.run(temp(i)); // 남은 것 = 이미 새 이름이 있던 곳 → 하나로 합침
+    });
+  }
+}
+
+// 이름이 겹치는 다른 캐릭터(오너 · 그룹 포함). 없으면 null.
+function nameOwner(name, exceptId) {
+  return db.prepare(`SELECT c.id, c.name, o.name AS owner, s.label AS grp
+    FROM oc_characters c JOIN oc_subgroups s ON s.id = c.subgroup_id JOIN oc_owners o ON o.id = s.owner_id
+    WHERE c.name = ? AND c.id != ?`).get(name, exceptId ?? -1) || null;
+}
+
+// 트리 안에서 겹치는 이름. 없으면 null.
+function duplicateInTree(tree) {
+  const seen = new Map();
+  for (const owner of (tree.owners || [])) {
+    for (const sub of (owner.subgroups || [])) {
+      for (const ch of (sub.characters || [])) {
+        const name = String(ch.name || '').trim();
+        if (!name) continue;
+        if (seen.has(name)) return { name, first: seen.get(name), second: { owner: owner.name, grp: sub.label } };
+        seen.set(name, { owner: owner.name, grp: sub.label });
+      }
+    }
+  }
+  return null;
+}
+
 function loadTree() {
   const owners = db.prepare('SELECT * FROM oc_owners ORDER BY sort_order').all();
   const subgroups = db.prepare('SELECT * FROM oc_subgroups ORDER BY sort_order').all();
@@ -103,6 +150,8 @@ const replaceTree = db.transaction((tree) => {
   const oldOwnerIds = db.prepare('SELECT id FROM oc_owners').all().map((r) => r.id);
   const oldSubgroupIds = db.prepare('SELECT id FROM oc_subgroups').all().map((r) => r.id);
   const existingCharIds = new Set(db.prepare('SELECT id FROM oc_characters').all().map((r) => r.id));
+  const oldNames = new Map(db.prepare('SELECT id, name FROM oc_characters').all().map((r) => [r.id, r.name]));
+  const renames = [];
 
   const insertOwner = db.prepare('INSERT INTO oc_owners (name, code, sort_order) VALUES (?, ?, ?)');
   const insertSub = db.prepare('INSERT INTO oc_subgroups (owner_id, label, code, sort_order) VALUES (?, ?, ?, ?)');
@@ -185,6 +234,7 @@ const replaceTree = db.transaction((tree) => {
 
         let charId;
         if (ch.id != null && existingCharIds.has(ch.id)) {
+          if (oldNames.get(ch.id) !== fields.name) renames.push([oldNames.get(ch.id), fields.name]);
           updateChar.run({ ...fields, id: ch.id });
           charId = ch.id;
         } else if (Number.isInteger(ch.id) && ch.id > 0 && ch.id <= maxIssuedId && !keptCharIds.has(ch.id)) {
@@ -202,6 +252,8 @@ const replaceTree = db.transaction((tree) => {
       });
     });
   });
+
+  renameRefs(renames);
 
   // Characters that existed before but weren't in the new tree were removed via the
   // admin UI — drop them now (their sections cascade-delete with them).
@@ -227,6 +279,8 @@ router.get('/', (req, res) => {
 });
 
 router.put('/', requireApiKey, (req, res) => {
+  const dup = duplicateInTree(req.body || {});
+  if (dup) return res.status(409).json({ error: 'name_taken', name: dup.name, owner: dup.first.owner, group: dup.first.grp });
   replaceTree(req.body || {});
   res.json(loadTree());
 });
@@ -238,39 +292,45 @@ router.put('/:id', requireApiKey, (req, res) => {
 
   const body = req.body || {};
   const info = body.info || {};
+  const newName = body.name != null ? String(body.name).trim() : existing.name;
+  if (!newName) return res.status(400).json({ error: 'bad_request' });
+  const taken = nameOwner(newName, id);
+  if (taken) return res.status(409).json({ error: 'name_taken', name: newName, owner: taken.owner, group: taken.grp });
   // 배경 색: '#RRGGBB' 또는 빈 값(= 기본 연보라). 그 밖의 값은 거절한다.
   if (body.coverColor != null && body.coverColor !== '' && !COLOR_RE.test(body.coverColor)) {
     return res.status(400).json({ error: 'bad_color' });
   }
-  db.prepare(`UPDATE oc_characters SET
-    name = @name, gender = @gender, is_couple = @isCouple, note = @note,
-    tagline = @tagline, cover_color = @coverColor,
-    info_look = @look, info_vibe = @vibe, info_speech = @speech, info_speech_ex = @speechEx,
-    info_personality = @personality, info_habits = @habits
-    WHERE id = @id`).run({
-    id,
-    name: body.name ?? existing.name,
-    gender: body.gender != null ? (body.gender ? 1 : 0) : existing.gender,
-    isCouple: body.isCouple != null ? (body.isCouple ? 1 : 0) : existing.is_couple,
-    note: body.note ?? existing.note,
-    tagline: body.tagline != null ? (String(body.tagline).trim() || null) : existing.tagline,
-    coverColor: body.coverColor != null ? (body.coverColor || null) : existing.cover_color,
-    look: info.look ?? existing.info_look,
-    vibe: info.vibe ?? existing.info_vibe,
-    speech: info.speech ?? existing.info_speech,
-    speechEx: info.speechEx ?? existing.info_speech_ex,
-    personality: info.personality ?? existing.info_personality,
-    habits: info.habits ?? existing.info_habits,
-  });
+  // 글 내용 저장과 이름 따라 바꾸기(조합 · 글 · 그림 태그)를 한 번에 — 중간에 실패하면 둘 다 안 바뀐다.
+  db.transaction(() => {
+    db.prepare(`UPDATE oc_characters SET
+      name = @name, gender = @gender, is_couple = @isCouple, note = @note,
+      tagline = @tagline, cover_color = @coverColor,
+      info_look = @look, info_vibe = @vibe, info_speech = @speech, info_speech_ex = @speechEx,
+      info_personality = @personality, info_habits = @habits
+      WHERE id = @id`).run({
+      id,
+      name: newName,
+      gender: body.gender != null ? (body.gender ? 1 : 0) : existing.gender,
+      isCouple: body.isCouple != null ? (body.isCouple ? 1 : 0) : existing.is_couple,
+      note: body.note ?? existing.note,
+      tagline: body.tagline != null ? (String(body.tagline).trim() || null) : existing.tagline,
+      coverColor: body.coverColor != null ? (body.coverColor || null) : existing.cover_color,
+      look: info.look ?? existing.info_look,
+      vibe: info.vibe ?? existing.info_vibe,
+      speech: info.speech ?? existing.info_speech,
+      speechEx: info.speechEx ?? existing.info_speech_ex,
+      personality: info.personality ?? existing.info_personality,
+      habits: info.habits ?? existing.info_habits,
+    });
 
-  if (Array.isArray(body.customSections)) {
-    const replaceSections = db.transaction(() => {
+    if (Array.isArray(body.customSections)) {
       db.prepare('DELETE FROM oc_character_sections WHERE character_id = ?').run(id);
       const insertSection = db.prepare('INSERT INTO oc_character_sections (character_id, title, content, sort_order) VALUES (?, ?, ?, ?)');
       body.customSections.forEach((sec, i) => insertSection.run(id, sec.title || '', sec.content || '', i));
-    });
-    replaceSections();
-  }
+    }
+
+    renameRefs([[existing.name, newName]]);
+  })();
 
   res.json(loadTree());
 });
