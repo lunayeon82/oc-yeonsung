@@ -544,6 +544,7 @@
     color: #B0455A;
   }
   .cm-edit-help { font-size: 13px; line-height: 1.7; color: #7A6A99; }
+  .cm-edit-bottom { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 
   /* 빠른 편집의 ◀ ▶ 순서 */
   .qe-order { display: flex; align-items: center; justify-content: center; gap: 10px; }
@@ -850,7 +851,7 @@ async function load() {
 }
 
 // 저장 후 서버가 돌려준 트리를 반영한다. 고른 오너·그룹·캐릭터는 가능한 한 그대로 둔다.
-function applyTree(tree, { animate = false } = {}) {
+function applyTree(tree, { animate = false, select = null } = {}) {
   const prevSel = S.sel;
   indexTree(tree);
   if (S.owner !== 'all' && S.owner !== 'combo') {
@@ -858,12 +859,23 @@ function applyTree(tree, { animate = false } = {}) {
     if (!owner) { S.owner = 'all'; S.group = 'all'; }
     else if (S.group !== 'all' && !owner.subgroups.some(s => s.label === S.group)) S.group = 'all';
   }
+  if (select != null && S.byId.has(select)) revealChar(select);
   if (!S.byId.has(S.sel)) S.sel = null;
   ensureSelection();
   if (S.edit && S.edit.id !== S.sel) endEdit();
   renderPicker();
   renderCard(animate || S.sel !== prevSel);
   syncUrl();
+}
+
+// 그 캐릭터를 고르고, 지금 보는 오너·그룹·조합 밖이면 그 캐릭터가 보이는 곳으로 옮긴다.
+function revealChar(id) {
+  const e = S.byId.get(id);
+  if (!e) return;
+  S.sel = id;
+  if (visibleEntries().some(x => x.c.id === id)) return;
+  if (S.owner === 'combo' || S.owner !== e.owner.name) { S.owner = e.owner.name; S.group = e.sub.label; }
+  else S.group = e.sub.label;
 }
 
 // ── 고르기 칸 ──
@@ -1247,6 +1259,10 @@ function editCardHtml(e, anim) {
           <select class="cm-in" id="importSelect"><option value="">캐릭터 선택</option>${importOptions}</select>
           <button type="button" class="cm-card-btn" data-act="import-go">가져오기</button>
         </div>` : ''}
+        <div class="cm-edit-bottom">
+          <button type="button" class="cm-card-btn" data-act="cancel-edit">취소</button>
+          <button type="button" class="cm-card-btn primary" data-act="save-edit">저장</button>
+        </div>
         <button type="button" class="cm-delete-char" data-act="delete-this">캐릭터 삭제</button>
       </div>
     </article>`;
@@ -1431,9 +1447,12 @@ async function saveEdit() {
   }
 }
 
+// 저장 버튼은 카드 위·아래 두 곳에 있다(폰에서 긴 편집 끝에 위로 올라가지 않아도 되게).
 function setCardBusy(on) {
-  const btn = document.querySelector('#cardCol [data-act="save-edit"]');
-  if (btn) { btn.disabled = on; btn.textContent = on ? '저장 중…' : '저장'; }
+  document.querySelectorAll('#cardCol [data-act="save-edit"]').forEach(btn => {
+    btn.disabled = on;
+    btn.textContent = on ? '저장 중…' : '저장';
+  });
 }
 
 // 편집 중에 다른 곳으로 가려 할 때. 계속 가도 되면 true.
@@ -1478,7 +1497,7 @@ async function saveTree(mutate, { undo = null, done = null } = {}) {
     if (done) done(tree);
     applyTree(tree);
     setSyncStatus(true);
-    if (undo) showUndo(undo, before);
+    if (undo) showUndo(undo.text, before, undo.select);
     return true;
   } catch (err) {
     console.error(err);
@@ -1509,12 +1528,14 @@ async function deleteGroup(ownerName, label) {
     : `'${label}' 그룹을 지울까요?`;
   if (!(await customConfirm(msg))) return;
   if (S.edit && sub.characters.some(c => c.id === S.edit.id)) endEdit();
+  // 되돌리면 고르고 있던 캐릭터(그 그룹에 있었다면), 아니면 그룹의 첫 캐릭터를 다시 고른다.
+  const select = sub.characters.some(c => c.id === S.sel) ? S.sel : (sub.characters[0]?.id ?? null);
   await saveTree(tree => {
     const subs = tree.owners.find(o => o.name === ownerName)?.subgroups;
     const i = subs ? subs.findIndex(s => s.label === label) : -1;
     if (i < 0) return false;
     subs.splice(i, 1);
-  }, { undo: `'${label}' 그룹을 지웠어` });
+  }, { undo: { text: `'${label}' 그룹을 지웠어`, select } });
 }
 
 async function deleteCharacter(id) {
@@ -1526,17 +1547,19 @@ async function deleteCharacter(id) {
     const found = findInTree(tree, id);
     if (!found) return false;
     found.sub.characters.splice(found.index, 1);
-  }, { undo: `${eulReul(e.c.name)} 지웠어` });
+  }, { undo: { text: `${eulReul(e.c.name)} 지웠어`, select: id } });
 }
 
 // ── 지웠어 · 되돌리기 ──
 // 지우기 직전의 트리를 다시 저장한다. 서버는 지워진 캐릭터를 원래 id 그대로 되살리고,
 // R2에 남아 있는 대표 그림도 다시 연결한다(server/src/routes/characters.js의 replaceTree).
 let _undoTree = null;
+let _undoSelect = null;
 let _undoTimer = null;
 
-function showUndo(text, beforeTree) {
+function showUndo(text, beforeTree, select) {
   _undoTree = beforeTree;
+  _undoSelect = select ?? null;
   document.getElementById('undoText').textContent = text;
   document.getElementById('undoBar').classList.add('show');
   clearTimeout(_undoTimer);
@@ -1551,11 +1574,13 @@ function hideUndo() {
 
 async function undoDelete() {
   const before = _undoTree;
+  const select = _undoSelect;
   hideUndo();
   if (!before || S.busy) return;
   S.busy = true;
   try {
-    applyTree(await API.saveCharacterTree(before));
+    applyTree(await API.saveCharacterTree(before), { select });
+    syncUrl();
     showToast('되돌렸어요');
   } catch (err) {
     console.error(err);
