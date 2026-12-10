@@ -12,332 +12,326 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script src="/assets/pwa.js" defer></script>
 <link rel="stylesheet" href="assets/theme.css">
-<link rel="stylesheet" href="assets/modal.css">
 <style>
+  /* 색·크기·간격은 docs/character-map/mock/Characters.dc.html 시안 값을 그대로 옮긴 것.
+     이 페이지 전용 스타일이라 공용 theme.css는 건드리지 않는다. */
   @font-face {
     font-family: 'ko-font';
     src: url('assets/ko-font.ttf') format('truetype');
+  }
+  @font-face {
+    font-family: 'Jua';
+    src: url('fonts/Jua-Regular.ttf') format('truetype');
+    font-display: swap;
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
   body {
     font-family: 'ko-font', sans-serif;
-    background: var(--page-gradient); background-attachment: fixed;
+    background: linear-gradient(180deg, #F8F4EC 0%, #F1E6EE 38%, #C9BCDF 100%);
+    background-attachment: fixed;
     min-height: 100vh;
-    color: #3a3530;
-    padding: 0;
+    color: #4A3F5C;
   }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:disabled { cursor: default; }
+  .jua { font-family: 'Jua', 'ko-font', sans-serif; font-weight: 400; }
 
-  /* Main card */
-  /* ── 조합 (이름 붙인 캐릭터 묶음) ── */
-  /* 폭·카드 모양은 .search-area와 동일하게 맞춘다(이 페이지의 다른 블록도 480px 가운데 정렬). */
-  .add-section,
-  .combo-section {
-    background: rgba(255,255,255,0.6);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgba(184,169,201,0.25);
-    border-radius: 12px;
-    padding: 1rem 1.2rem;
-    margin: 0 auto 1.5rem;
-    max-width: 480px;
-    box-shadow: 0 2px 12px rgba(90,74,107,0.06);
-  }
-  .add-section-title {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--text-dim);
-    margin-bottom: 0.45rem;
-  }
-  .add-section-sep {
-    border-top: 1px solid rgba(184,169,201,0.25);
-    margin: 0.9rem 0;
-  }
-  .add-row {
+  /* ── 전체 배치: 고르기 칸 · (지도) · 카드가 flex-wrap으로 줄바꿈 ── */
+  .cm-main {
+    max-width: 1320px;
+    margin: 0 auto;
+    /* 위쪽은 왼쪽 위 "← 홈" 버튼 자리만큼 띄운다 */
+    padding: 60px 24px 64px;
     display: flex;
-    gap: 0.4rem;
     flex-wrap: wrap;
-    align-items: center;
+    gap: 24px;
+    align-items: flex-start;
   }
-  .add-row + .add-row { margin-top: 0.4rem; }
-  .add-row .mgmt-input { flex: 1; min-width: 120px; }
-  .add-row .mgmt-select { flex: 0 1 auto; }
-  #addCharOwner, #addCharGroup, #addGroupOwner { flex: 1; min-width: 100px; }
+  @media (max-width: 480px) {
+    .cm-main { padding: 56px 14px 56px; gap: 20px; }
+  }
 
-  .combo-section-head {
+  .cm-panel {
+    background: #FBF7EF;
+    border: 3px solid #FFFFFF;
+    box-shadow: 0 10px 0 rgba(120,100,160,.18);
+  }
+
+  /* ── 왼쪽 고르기 칸 ── */
+  .cm-picker {
+    flex: 1 1 270px;
+    max-width: 100%;
+    min-width: 0;
+    padding: 18px 16px 20px;
+    border-radius: 30px;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    margin-bottom: 0.6rem;
+    flex-direction: column;
+    gap: 14px;
   }
-  .combo-section-title { font-size: 0.85rem; font-weight: 600; }
-  .combo-row {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.4rem 0.5rem;
-    background: rgba(255,255,255,0.5);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    margin-bottom: 0.35rem;
-    flex-wrap: wrap;
+
+  .cm-owners { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .cm-owner {
+    min-width: 54px;
+    min-height: 44px;
+    padding: 0 15px;
+    border-radius: 22px;
+    font-family: 'Jua', 'ko-font', sans-serif;
+    font-size: 18px;
+    transition: all .25s;
+    background: #FFFFFF;
+    color: #7A6A99;
+    border: 3px solid #EDE6F5;
+    box-shadow: 0 4px 0 #DDD3EA;
   }
-  .combo-row .combo-name { font-size: 0.8rem; font-weight: 600; margin-right: 0.2rem; }
-  .combo-row .combo-members { font-size: 0.7rem; color: var(--text-dim); flex: 1; min-width: 120px; }
-  .combo-row .combo-empty { color: var(--text-muted); font-style: italic; }
-  .combo-btn {
+  .cm-owner[aria-pressed="true"] {
+    background: #A58FC9;
+    color: #FFFFFF;
+    border-color: #FFFFFF;
+    box-shadow: 0 4px 0 #8C76B3;
+  }
+
+  .cm-groups { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 4px; }
+  .cm-group {
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
     background: none;
-    border: none;
-    font-size: 0.7rem;
-    color: var(--text-muted);
-    cursor: pointer;
-    font-family: var(--font-body);
-    padding: 0.1rem 0.2rem;
+    font-size: 14px;
+    transition: color .25s;
+    color: #9A8DB3;
+    font-weight: 500;
   }
-  .combo-btn:hover { color: var(--violet); }
-  .combo-btn.del:hover { color: var(--rose); }
-  .combo-add-btn {
-    padding: 0.3rem 0.7rem;
-    border: 1px dashed var(--border);
-    border-radius: 14px;
-    background: none;
-    color: var(--text-dim);
-    font-size: 0.74rem;
-    font-family: var(--font-body);
-    cursor: pointer;
-  }
-  .combo-add-btn:hover { border-color: var(--violet); color: var(--violet); }
-  .combo-empty-note { font-size: 0.74rem; color: var(--text-muted); padding: 0.3rem 0; }
-
-  .combo-member-picker {
-    max-height: 230px;
-    overflow-y: auto;
-    border: 1.5px solid var(--border);
-    border-radius: 10px;
-    padding: 0.5rem;
-    background: var(--bg);
-  }
-  .combo-group-label {
-    font-size: 0.66rem;
-    color: var(--text-muted);
-    margin: 0.35rem 0 0.2rem;
-  }
-  .combo-group-label:first-child { margin-top: 0; }
-  .combo-pick {
-    display: inline-block;
-    padding: 0.2rem 0.55rem;
-    margin: 0 0.25rem 0.25rem 0;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    font-size: 0.72rem;
-    color: var(--text-dim);
-    background: var(--surface);
-    cursor: pointer;
-    user-select: none;
-  }
-  .combo-pick.on {
-    background: var(--violet);
-    border-color: var(--violet);
-    color: #fff;
-  }
-
-  .char-card {
-    max-width: 480px;
-    margin: 24px auto;
-    padding: 0 16px 40px;
-  }
-
-  /* Header */
-  .char-header {
-    text-align: center;
-    padding: 32px 0 24px;
-    border-bottom: 1px dashed rgba(180,160,130,0.3);
-    margin-bottom: 24px;
-  }
-  .char-avatar {
-    width: 200px;
-    height: 200px;
-    border-radius: 20px;
+  .cm-group span { padding: 2px 2px 3px; }
+  .cm-group[aria-pressed="true"] { color: #4A3F5C; font-weight: 700; }
+  .cm-group[aria-pressed="true"] span { background: linear-gradient(transparent 58%, #F7D866 58%); }
+  .cm-group-add {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    font-family: 'ko-font', serif;
-    font-size: 56px;
-    font-weight: 700;
-    color: #fff;
-    margin-bottom: 14px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    background: none;
+    font-size: 14px;
+    font-weight: 500;
+    color: #8C76B3;
   }
-  .char-avatar.female { background: linear-gradient(135deg, #d4889e, #c0899e); }
-  .char-avatar.male { background: linear-gradient(135deg, #7ba0c4, #5a82a8); }
-  .char-portrait-wrap {
-    width: 200px;
-    height: 200px;
-    border-radius: 20px;
+  .cm-group-add:disabled { opacity: .55; }
+
+  .cm-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 2px dashed #E4DCEF;
+  }
+  .cm-switch { display: flex; padding: 3px; border-radius: 999px; background: #EDE6F5; }
+  .cm-switch button {
+    min-width: 56px;
+    min-height: 38px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all .25s;
+    background: transparent;
+    color: #8C76B3;
+  }
+  .cm-switch button[aria-pressed="true"] {
+    background: #FFFFFF;
+    color: #4A3F5C;
+    box-shadow: 0 2px 6px rgba(120,100,160,.25);
+  }
+  .cm-switch button:disabled { opacity: .55; }
+  .cm-manage {
+    min-height: 44px;
+    margin-left: auto;
+    padding: 0 6px;
+    border: 0;
+    background: none;
+    font-size: 13px;
+    font-weight: 500;
+    color: #8C76B3;
+    text-decoration: underline dotted;
+    text-underline-offset: 4px;
+  }
+  .cm-manage:disabled { opacity: .55; }
+
+  /* 얼굴 칸 목록 */
+  .cm-block { display: flex; flex-direction: column; gap: 12px; }
+  .cm-block.owner {
+    padding: 14px 12px 16px;
+    border-radius: 22px;
+    background: #FFFFFF;
+    border: 2px dashed #E4DCEF;
+  }
+  .cm-block-title { font-family: 'Jua', 'ko-font', sans-serif; font-size: 17px; color: #5B4F70; }
+  .cm-sec { display: flex; flex-direction: column; gap: 8px; }
+  .cm-sec-title { font-size: 12px; font-weight: 700; letter-spacing: .08em; color: #8C76B3; }
+  .cm-faces {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+    gap: 10px;
+  }
+  .cm-face {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 10px 4px 8px;
+    border-radius: 20px 20px 14px 14px;
+    font-family: 'Jua', 'ko-font', sans-serif;
+    font-size: 14px;
+    color: #4A3F5C;
+    transition: all .25s;
+    position: relative;
+    background: #FFFFFF;
+    border: 3px solid #F0EAF7;
+    box-shadow: 0 4px 0 #E4DCEF;
+  }
+  .cm-face[aria-pressed="true"] {
+    background: #FFEFB0;
+    border-color: #F2C94C;
+    box-shadow: 0 4px 0 #D9B640;
+    transform: translateY(-2px) rotate(-2deg);
+  }
+  .cm-face-name {
+    max-width: 100%;
     overflow: hidden;
-    display: inline-block;
-    margin-bottom: 14px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .char-portrait-img {
+  .cm-face-img {
+    width: 50px;
+    height: 50px;
+    border-radius: 16px;
+    border: 3px solid #FFFFFF;
+    box-shadow: 0 3px 0 rgba(120,100,160,.25);
+    overflow: hidden;
+    flex: none;
+  }
+  .cm-face-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  /* 그림이 없을 때: 성별 그라데이션 + 이니셜 (예전 목록·상세와 같은 대체 모양) */
+  .cm-initial {
     width: 100%;
     height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-  .portrait-actions {
     display: flex;
+    align-items: center;
     justify-content: center;
+    color: #FFFFFF;
+    font-family: 'Jua', 'ko-font', sans-serif;
+  }
+  .cm-initial.female { background: linear-gradient(135deg, #d4889e, #c0899e); }
+  .cm-initial.male { background: linear-gradient(135deg, #7ba0c4, #5a82a8); }
+  .cm-face-img .cm-initial { font-size: 20px; }
+
+  .cm-note { font-size: 12.5px; line-height: 1.7; color: #7A6A99; text-align: center; padding: 8px 0; }
+
+  /* ── 오른쪽 캐릭터 카드 ── */
+  .cm-card-col { flex: 3 1 480px; min-width: 0; }
+  .cm-card {
+    position: relative;
+    border-radius: 32px;
+    overflow: hidden;
+  }
+  .cm-card.anim-a { animation: cardA .55s cubic-bezier(.2,.7,.2,1) both; }
+  .cm-card.anim-b { animation: cardB .55s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes cardA { from { opacity: 0; transform: translateY(22px) scale(.98); } to { opacity: 1; transform: none; } }
+  @keyframes cardB { from { opacity: 0; transform: translateY(22px) scale(.98); } to { opacity: 1; transform: none; } }
+
+  .cm-card-actions {
+    position: absolute;
+    z-index: 2;
+    right: 18px;
+    top: 18px;
+    display: flex;
     gap: 8px;
-    margin-bottom: 14px;
   }
-  .portrait-btn {
-    padding: 5px 14px;
-    border-radius: 100px;
-    font-family: 'ko-font', sans-serif;
-    font-size: 11px;
-    font-weight: 500;
-    cursor: pointer;
-    border: 1.5px solid rgba(180,160,130,0.3);
-    background: transparent;
-    color: #8a7e6b;
-    transition: all 0.2s;
+  .cm-card-btn {
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 22px;
+    font-family: 'Jua', 'ko-font', sans-serif;
+    font-size: 15px;
+    background: rgba(255,255,255,.9);
+    color: #7A6A99;
+    border: 2px solid #EDE6F5;
   }
-  .portrait-btn:hover { background: rgba(180,160,130,0.1); }
-  .portrait-btn.portrait-del { color: #a05046; border-color: rgba(180,100,90,0.35); }
-  .portrait-btn.portrait-del:hover { background: rgba(180,100,90,0.1); }
-  .char-name {
-    font-family: 'ko-font', serif;
-    font-size: 24px;
-    font-weight: 700;
-    color: #3a3530;
-    margin-bottom: 8px;
+  .cm-card-btn:disabled { opacity: .6; }
+
+  .cm-cover {
+    position: relative;
+    aspect-ratio: 21 / 9;
+    min-height: 190px;
+    width: 100%;
+    background-color: #D5CDE9;
+    background-size: cover;
+    background-position: center;
   }
-  .char-badges {
+  .cm-card-body {
+    padding: 0 28px 32px;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    gap: 14px;
+  }
+  @media (max-width: 480px) {
+    .cm-card-body { padding: 0 20px 28px; }
+  }
+  .cm-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 22px; }
+  .cm-acut {
+    flex: none;
+    width: 176px;
+    height: 176px;
+    margin-top: -88px;
+    position: relative;
+    border-radius: 40px;
+    border: 6px solid #FFFFFF;
+    box-shadow: 0 6px 0 rgba(120,100,160,.25);
+    overflow: hidden;
+    background: #FFFFFF;
+  }
+  .cm-acut img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cm-acut .cm-initial { font-size: 64px; }
+  .cm-title {
+    flex: 1 1 200px;
+    min-width: 0;
+    padding-top: 14px;
+    display: flex;
+    flex-direction: column;
     gap: 6px;
   }
-  .badge {
-    display: inline-block;
-    padding: 3px 12px;
-    border-radius: 100px;
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.3px;
-  }
-  .badge.female { background: #f3dde3; color: #8e3a56; }
-  .badge.male { background: #dce8f3; color: #3a6591; }
-  .badge.solo { background: #e8e3da; color: #7a7060; }
-  .badge.couple { background: #f0e4ce; color: #7a5c2e; }
+  .cm-meta { font-size: 12px; letter-spacing: .1em; font-weight: 500; color: #8C76B3; }
+  .cm-name { font-size: 40px; line-height: 1.15; word-break: keep-all; overflow-wrap: anywhere; }
+  .cm-role { font-size: 15px; font-weight: 500; }
+  .cm-memo { font-size: 13px; color: #7A6A99; }
 
-  .char-id {
-    margin-top: 10px;
-    font-size: 11px;
-    color: #a89d8e;
-    font-family: monospace;
-    letter-spacing: 1px;
-  }
-
-  /* Owner & Group */
-  .char-meta {
+  .cm-field {
     display: flex;
-    justify-content: center;
-    gap: 16px;
-    margin-top: 10px;
-    font-size: 12px;
-    color: #8a7e6b;
+    flex-direction: column;
+    gap: 4px;
+    padding-left: 14px;
+    border-left: 4px solid #F7D866;
   }
-  .char-meta span { display: flex; align-items: center; gap: 4px; }
+  .cm-field h3 { font-family: 'Jua', 'ko-font', sans-serif; font-weight: 400; font-size: 15px; color: #8C76B3; }
+  .cm-field p { font-size: 15px; line-height: 1.8; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+  .cm-field p.quote::before { content: '"'; }
+  .cm-field p.quote::after { content: '"'; }
+  .cm-card-empty { font-size: 13px; line-height: 1.7; color: #9A8DB3; padding: 8px 0; }
 
-  /* Info section */
-  .info-section {
-    margin-bottom: 0;
-  }
-  .info-row {
-    padding: 16px 0;
-    border-bottom: 1px solid rgba(180,160,130,0.12);
-    display: flex;
-    gap: 12px;
-  }
-  .info-row:last-child { border-bottom: none; }
-
-  .info-label {
-    flex-shrink: 0;
-    width: 72px;
-    font-size: 12px;
-    font-weight: 600;
-    color: #8a7e6b;
-    padding-top: 2px;
-    text-align: right;
-    letter-spacing: 0.3px;
-  }
-  .info-value {
-    flex: 1;
+  .cm-loading, .cm-error {
+    width: 100%;
+    text-align: center;
+    padding: 80px 20px;
+    color: #7A6A99;
     font-size: 14px;
     line-height: 1.7;
-    color: #3a3530;
-    word-break: keep-all;
-    white-space: pre-wrap;
   }
-
-  /* Speech example special style */
-  .speech-quote {
-    font-family: 'ko-font', serif;
-    font-size: 13.5px;
-    color: #6b6055;
-    background: rgba(180,160,130,0.08);
-    border-left: 2px solid rgba(180,160,130,0.3);
-    padding: 10px 14px;
-    border-radius: 0 8px 8px 0;
-    line-height: 1.8;
-    margin-top: 2px;
-  }
-
-  /* Empty state */
-  .empty-state {
-    text-align: center;
-    padding: 60px 20px;
-  }
-  .empty-icon {
-    font-size: 48px;
-    margin-bottom: 16px;
-    opacity: 0.4;
-  }
-  .empty-title {
-    font-family: 'ko-font', serif;
-    font-size: 18px;
-    font-weight: 700;
-    color: #6b6055;
-    margin-bottom: 8px;
-  }
-  .empty-desc {
-    font-size: 13px;
-    color: #a89d8e;
-    line-height: 1.6;
-  }
-
-  /* Copy button */
-  .copy-btn {
-    display: block;
-    width: 100%;
-    max-width: 480px;
-    margin: 0 auto 40px;
-    padding: 14px;
-    background: #6b6055;
-    color: #f4efe6;
-    border: none;
-    border-radius: 12px;
-    font-family: 'ko-font', sans-serif;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background 0.2s;
-    letter-spacing: 0.5px;
-  }
-  .copy-btn:hover { background: #564d43; }
-  .copy-btn:active { transform: scale(0.98); }
 
   /* Toast */
   .toast {
@@ -345,8 +339,8 @@
     bottom: 30px;
     left: 50%;
     transform: translateX(-50%) translateY(20px);
-    background: #3a3530;
-    color: #f4efe6;
+    background: #4A3F5C;
+    color: #FBF7EF;
     padding: 10px 24px;
     border-radius: 100px;
     font-size: 13px;
@@ -355,582 +349,30 @@
     pointer-events: none;
     z-index: 100;
   }
-  .toast.show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  /* Loading */
-  .loading {
-    text-align: center;
-    padding: 80px 20px;
-    color: #a89d8e;
-    font-size: 14px;
+  @media (prefers-reduced-motion: reduce) {
+    .cm-card.anim-a, .cm-card.anim-b { animation: none; }
+    .cm-owner, .cm-group, .cm-face, .cm-switch button { transition: none; }
   }
-  .loading-dot {
-    display: inline-block;
-    animation: pulse 1.2s infinite;
-  }
-  .loading-dot:nth-child(2) { animation-delay: 0.2s; }
-  .loading-dot:nth-child(3) { animation-delay: 0.4s; }
-  @keyframes pulse {
-    0%, 80%, 100% { opacity: 0.3; }
-    40% { opacity: 1; }
-  }
-
-  .info-textarea {
-    width: 100%;
-    padding: 9px 11px;
-    border: 1.5px solid rgba(180,160,130,0.28);
-    border-radius: 8px;
-    background: rgba(255,255,255,0.65);
-    font-family: 'ko-font', sans-serif;
-    font-size: 13.5px;
-    color: #3a3530;
-    line-height: 1.7;
-    resize: vertical;
-    outline: none;
-    transition: border-color 0.2s, background 0.2s;
-    min-height: 56px;
-  }
-  .info-textarea:focus { border-color: rgba(107,96,85,0.55); background: rgba(255,255,255,0.9); }
-  .info-textarea.speech-input { font-family: 'ko-font', serif; }
-  .edit-actions {
-    display: flex;
-    gap: 8px;
-    max-width: 480px;
-    margin: 0 auto 40px;
-    padding: 0 16px;
-  }
-  .save-btn {
-    flex: 1;
-    padding: 14px;
-    background: #6b6055;
-    color: #f4efe6;
-    border: none;
-    border-radius: 12px;
-    font-family: 'ko-font', sans-serif;
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background 0.2s;
-    letter-spacing: 0.5px;
-  }
-  .save-btn:hover { background: #564d43; }
-  .save-btn:disabled { opacity: 0.6; cursor: default; }
-  .cancel-btn {
-    padding: 14px 20px;
-    background: transparent;
-    color: #8a7e6b;
-    border: 1.5px solid rgba(180,160,130,0.3);
-    border-radius: 12px;
-    font-family: 'ko-font', sans-serif;
-    font-size: 14px;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-  .cancel-btn:hover { background: rgba(180,160,130,0.1); }
-
-  .field-row { display: flex; gap: 8px; }
-  .field-select {
-    flex: 1;
-    padding: 9px 11px;
-    border: 1.5px solid rgba(180,160,130,0.28);
-    border-radius: 8px;
-    background: rgba(255,255,255,0.65);
-    font-family: 'ko-font', sans-serif;
-    font-size: 13.5px;
-    color: #3a3530;
-    outline: none;
-    cursor: pointer;
-    transition: border-color 0.2s, background 0.2s;
-  }
-  .field-select:focus { border-color: rgba(107,96,85,0.55); background: rgba(255,255,255,0.9); }
-
-  .delete-char-row { max-width: 480px; margin: 0 auto 40px; padding: 0 16px; }
-  .delete-char-btn {
-    display: block;
-    width: 100%;
-    padding: 12px;
-    background: transparent;
-    color: #a05046;
-    border: 1.5px solid rgba(180,100,90,0.35);
-    border-radius: 12px;
-    font-family: 'ko-font', sans-serif;
-    font-size: 13px;
-    cursor: pointer;
-    transition: background 0.2s;
-  }
-  .delete-char-btn:hover { background: rgba(180,100,90,0.1); }
-
-  .add-section-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    margin: 12px 0 4px;
-    padding: 10px 14px;
-    background: transparent;
-    color: #8a7e6b;
-    border: 1.5px dashed rgba(180,160,130,0.4);
-    border-radius: 10px;
-    font-family: 'ko-font', sans-serif;
-    font-size: 13px;
-    cursor: pointer;
-    width: 100%;
-    transition: all 0.2s;
-  }
-  .add-section-btn:hover { background: rgba(180,160,130,0.08); border-color: rgba(107,96,85,0.4); color: #6b6055; }
-  .section-actions-row {
-    display: flex;
-    gap: 8px;
-    margin: 12px 0 4px;
-  }
-  .section-actions-row .add-section-btn {
-    width: auto;
-    flex: 1;
-    margin: 0;
-  }
-  .import-row {
-    display: flex;
-    gap: 8px;
-    margin: 8px 0 4px;
-  }
-  .import-select {
-    flex: 1;
-    padding: 6px 10px;
-    border: 1.5px solid rgba(180,160,130,0.28);
-    border-radius: 7px;
-    background: rgba(255,255,255,0.65);
-    font-family: 'ko-font', sans-serif;
-    font-size: 12px;
-    color: #6b6055;
-    outline: none;
-    cursor: pointer;
-    transition: border-color 0.2s, background 0.2s;
-  }
-  .import-select:focus { border-color: rgba(107,96,85,0.55); background: rgba(255,255,255,0.9); }
-  .import-confirm-btn {
-    flex-shrink: 0;
-    padding: 0 14px;
-    background: #6b6055;
-    color: #f4efe6;
-    border: none;
-    border-radius: 7px;
-    font-family: 'ko-font', sans-serif;
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background 0.2s;
-  }
-  .import-confirm-btn:hover { background: #564d43; }
-  .edit-section-row {
-    padding: 14px 0 10px;
-    border-bottom: 1px solid rgba(180,160,130,0.12);
-  }
-  .edit-section-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
-  }
-  .section-title-input {
-    flex: 1;
-    padding: 6px 10px;
-    border: 1.5px solid rgba(180,160,130,0.28);
-    border-radius: 7px;
-    background: rgba(255,255,255,0.65);
-    font-family: 'ko-font', sans-serif;
-    font-size: 12px;
-    font-weight: 600;
-    color: #6b6055;
-    outline: none;
-    transition: border-color 0.2s, background 0.2s;
-    letter-spacing: 0.3px;
-  }
-  .section-title-input:focus { border-color: rgba(107,96,85,0.55); background: rgba(255,255,255,0.9); }
-  .section-title-input::placeholder { color: #b5a898; font-weight: 400; }
-  .section-del-btn {
-    flex-shrink: 0;
-    width: 26px;
-    height: 26px;
-    border: none;
-    border-radius: 50%;
-    background: rgba(180,160,130,0.15);
-    color: #a89d8e;
-    font-size: 15px;
-    line-height: 1;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background 0.2s, color 0.2s;
-  }
-  .section-del-btn:hover { background: rgba(180,100,90,0.15); color: #a05046; }
-
-  /* List view */
-  /* 검색/필터 영역 — story-list.html과 동일한 디자인 */
-  .search-area {
-    background: rgba(255,255,255,0.6);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgba(184,169,201,0.25);
-    border-radius: 12px;
-    padding: 1rem 1.2rem;
-    margin: 0 auto 1.5rem;
-    max-width: 480px;
-    box-shadow: 0 2px 12px rgba(90,74,107,0.06);
-  }
-  .search-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.6rem;
-  }
-  .search-row + .search-row { margin-top: 0.6rem; }
-  .filter-label {
-    font-size: 0.75rem;
-    color: #8a7a9a;
-    font-weight: 500;
-  }
-  .filter-select {
-    width: 150px;
-    padding: 0.45rem 0.8rem;
-    border: 1px solid rgba(184,169,201,0.3);
-    border-radius: 8px;
-    font-family: 'ko-font', sans-serif;
-    font-size: 0.8rem;
-    background: rgba(255,255,255,0.7);
-    color: #4a3a5b;
-    outline: none;
-    cursor: pointer;
-  }
-  .filter-select:focus { border-color: #b8a9c9; }
-  .sort-btns { display: flex; gap: 0.4rem; }
-  .sort-btn {
-    padding: 0.2rem 0.65rem;
-    border: 1px solid rgba(184,169,201,0.3);
-    border-radius: 20px;
-    font-size: 0.68rem;
-    color: #8a7a9a;
-    background: rgba(255,255,255,0.5);
-    cursor: pointer;
-    font-family: 'ko-font', sans-serif;
-    transition: all 0.2s;
-  }
-  .sort-btn.active {
-    background: #b8a9c9;
-    border-color: #b8a9c9;
-    color: white;
-  }
-  .list-owner-section {
-    max-width: 480px;
-    margin: 20px auto 0;
-    padding: 0 16px;
-  }
-  /* 세 블록(검색·조합·목록)이 항상 같은 폭이어야 한다 — 한쪽만 넓히면 어긋나 보인다. */
-  @media (min-width: 640px) {
-    .list-owner-section, .search-area, .combo-section, .add-section { max-width: 680px; }
-  }
-  @media (min-width: 900px) {
-    .list-owner-section, .search-area, .combo-section, .add-section { max-width: 880px; }
-  }
-  .list-owner-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding-bottom: 10px;
-    margin-bottom: 6px;
-    border-bottom: 1.5px solid rgba(180,160,130,0.22);
-  }
-  .list-owner-title {
-    font-family: 'ko-font', serif;
-    font-size: 16px;
-    font-weight: 700;
-    color: #4a4540;
-  }
-  .list-owner-code {
-    font-family: monospace;
-    font-size: 10px;
-    color: #a89d8e;
-    background: rgba(180,160,130,0.12);
-    padding: 1px 7px;
-    border-radius: 5px;
-    letter-spacing: 1px;
-  }
-  .list-group-header {
-    font-size: 11px;
-    font-weight: 600;
-    color: #b0a898;
-    letter-spacing: 0.8px;
-    padding: 14px 2px 6px;
-  }
-  /* 좁은 화면 3열을 기본으로, 폭이 넓어지면 4열 → 5열까지만 늘어난다(그 이상은 줄바꿈).
-     컨테이너 폭도 같이 넓어져야 실제로 열이 늘어나므로 아래 미디어쿼리에서 함께 조정한다. */
-  .char-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    margin-bottom: 6px;
-  }
-  @media (min-width: 640px) {
-    .char-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-  }
-  @media (min-width: 900px) {
-    .char-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
-  }
-  .char-row {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 10px 6px 12px;
-    border-radius: 14px;
-    background: rgba(255,255,255,0.5);
-    border: 1px solid rgba(180,160,130,0.1);
-    text-decoration: none;
-    color: inherit;
-    transition: all 0.15s;
-  }
-  .char-row:hover {
-    background: rgba(255,255,255,0.85);
-    border-color: rgba(180,160,130,0.28);
-    transform: translateY(-2px);
-  }
-  .char-row.no-id { opacity: 0.55; cursor: default; }
-  .char-row.no-id:hover { transform: none; background: rgba(255,255,255,0.5); }
-  .char-row-portrait {
-    width: 100%;
-    max-width: 150px;
-    aspect-ratio: 1 / 1;
-    border-radius: 14px;
-    overflow: hidden;
-    margin-bottom: 8px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-    flex-shrink: 0;
-  }
-  .char-row-portrait img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-  .char-row-avatar {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: 'ko-font', serif;
-    font-size: clamp(26px, 6vw, 44px);
-    font-weight: 700;
-    color: #fff;
-  }
-  .char-row-avatar.female { background: linear-gradient(135deg, #d4889e, #c0899e); }
-  .char-row-avatar.male { background: linear-gradient(135deg, #7ba0c4, #5a82a8); }
-  .char-row-name {
-    font-family: 'ko-font', serif;
-    font-size: 13px;
-    font-weight: 700;
-    color: #3a3530;
-    margin-bottom: 6px;
-  }
-  .char-row-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
-  .char-row-badge {
-    padding: 2px 8px;
-    border-radius: 100px;
-    font-size: 10px;
-    font-weight: 500;
-    white-space: nowrap;
-  }
-  .row-badge-id { background: rgba(180,160,130,0.14); color: #a89d8e; }
-  .row-badge-f { background: #f3dde3; color: #8e3a56; }
-  .row-badge-m { background: #dce8f3; color: #3a6591; }
-  .row-badge-couple { background: #f0e4ce; color: #7a5c2e; }
-  .row-badge-solo { background: #e8e3da; color: #7a7060; }
-
-  /* List manage mode */
-  .group-header-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 14px 2px 6px;
-  }
-  .group-header-row .list-group-header { padding: 0; flex: 1; }
-  .mgmt-arrow-btn {
-    width: 22px;
-    height: 22px;
-    border: 1px solid rgba(180,160,130,0.3);
-    border-radius: 6px;
-    background: rgba(255,255,255,0.6);
-    color: #8a7e6b;
-    font-size: 10px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-  .mgmt-arrow-btn:disabled { opacity: 0.35; cursor: default; }
-  .mgmt-del-btn {
-    padding: 3px 10px;
-    border-radius: 100px;
-    font-size: 10px;
-    border: 1px solid rgba(180,100,90,0.35);
-    background: transparent;
-    color: #a05046;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  .mgmt-del-btn:hover { background: rgba(180,100,90,0.1); }
-  .mgmt-edit-btn {
-    padding: 3px 10px;
-    border-radius: 100px;
-    font-size: 10px;
-    border: 1px solid rgba(180,160,130,0.3);
-    background: transparent;
-    color: #8a7e6b;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  .mgmt-edit-btn:hover { background: rgba(180,160,130,0.1); }
-  .char-cell { display: flex; flex-direction: column; gap: 4px; }
-  .char-manage-bar { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
-  .mgmt-add-row {
-    display: flex;
-    gap: 6px;
-    margin: 6px 0 10px;
-    flex-wrap: wrap;
-  }
-  .mgmt-add-group-row {
-    display: flex;
-    gap: 6px;
-    margin: 10px 0 4px;
-  }
-  .mgmt-input {
-    flex: 1;
-    min-width: 80px;
-    padding: 6px 10px;
-    border: 1.5px solid rgba(180,160,130,0.28);
-    border-radius: 7px;
-    background: rgba(255,255,255,0.65);
-    font-family: 'ko-font', sans-serif;
-    font-size: 12px;
-    color: #3a3530;
-    outline: none;
-  }
-  .mgmt-select {
-    padding: 6px 8px;
-    border: 1.5px solid rgba(180,160,130,0.28);
-    border-radius: 7px;
-    background: rgba(255,255,255,0.65);
-    font-family: 'ko-font', sans-serif;
-    font-size: 12px;
-    color: #3a3530;
-    outline: none;
-    cursor: pointer;
-  }
-  .mgmt-add-btn {
-    padding: 6px 12px;
-    background: #6b6055;
-    color: #f4efe6;
-    border: none;
-    border-radius: 7px;
-    font-family: 'ko-font', sans-serif;
-    font-size: 12px;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  .mgmt-add-btn:hover { background: #564d43; }
 </style>
 </head>
 <body>
 
 <div class="sync-badge" id="syncBadge"><span class="dot"></span>실시간 연결됨</div>
 
-<button class="nav-link nav-corner" id="backBtn">← 홈</button>
+<button class="nav-link nav-corner" id="backBtn" onclick="location.href='./'">← 홈</button>
 
-<header class="page-hero">
-  <h1 id="topTitle">캐릭터</h1>
-  <button class="action-pill" id="editToggle" style="display:none" onclick="enterEditMode()">편집</button>
-</header>
+<main class="cm-main" id="app">
+  <div class="cm-loading">불러오는 중…</div>
+</main>
 
-<div id="app">
-  <div class="loading">
-    <span class="loading-dot">·</span>
-    <span class="loading-dot">·</span>
-    <span class="loading-dot">·</span>
-    <br><br>불러오는 중
-  </div>
-</div>
-
-<div class="toast" id="toast">복사되었습니다</div>
-
-<div class="modal-overlay" id="quickEditModal" onclick="if(event.target===this)closeQuickEditModal()">
-  <div class="modal">
-    <button class="modal-exit" onclick="closeQuickEditModal()"><img src="assets/modal/exit.png" alt="닫기"></button>
-    <img class="modal-ribbon" src="assets/modal/ribbon.png" alt="">
-    <h3>캐릭터 빠른 편집</h3>
-    <div class="modal-field">
-      <label class="modal-label">이름</label>
-      <input class="modal-input" id="qeName" placeholder="캐릭터 이름">
-    </div>
-    <div class="modal-field">
-      <label class="modal-label">오너</label>
-      <select class="modal-select" id="qeOwnerSelect" onchange="updateQuickEditGroupSelect()"></select>
-    </div>
-    <div class="modal-field">
-      <label class="modal-label">그룹</label>
-      <select class="modal-select" id="qeGroupSelect"></select>
-    </div>
-    <div class="modal-field">
-      <label class="modal-label">성별</label>
-      <select class="modal-select" id="qeGender">
-        <option value="0">♂ 남성</option>
-        <option value="1">♀ 여성</option>
-      </select>
-    </div>
-    <div class="modal-field">
-      <label class="modal-label">커플 여부</label>
-      <select class="modal-select" id="qeCouple">
-        <option value="0">솔로</option>
-        <option value="1">커플</option>
-      </select>
-    </div>
-    <div class="modal-field">
-      <label class="modal-label">메모</label>
-      <textarea class="modal-input" id="qeNote" rows="3" style="resize:vertical" placeholder="짧은 메모 (선택 사항)"></textarea>
-    </div>
-    <div class="modal-actions">
-      <button class="modal-cancel" onclick="closeQuickEditModal()">취소</button>
-      <button class="modal-save" onclick="saveQuickEdit()">저장</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="comboModal" onclick="if(event.target===this)closeComboModal()">
-  <div class="modal">
-    <button class="modal-exit" onclick="closeComboModal()"><img src="assets/modal/exit.png" alt="닫기"></button>
-    <img class="modal-ribbon" src="assets/modal/ribbon.png" alt="">
-    <h3 id="comboModalTitle">조합 만들기</h3>
-    <div class="modal-field">
-      <label class="modal-label">조합 이름</label>
-      <input class="modal-input" id="comboName" placeholder="예: 02즈" maxlength="40">
-    </div>
-    <div class="modal-field">
-      <label class="modal-label">멤버 <span id="comboCount" style="font-weight:400;color:var(--text-muted);"></span></label>
-      <div id="comboMemberPicker" class="combo-member-picker"></div>
-    </div>
-    <div class="modal-actions">
-      <button class="modal-cancel" onclick="closeComboModal()">취소</button>
-      <button class="modal-save" onclick="saveCombo()">저장</button>
-    </div>
-  </div>
-</div>
+<div class="toast" id="toast"></div>
 
 <script src="assets/personal-nav.js"></script>
 <script src="assets/api.js"></script>
-<script src="assets/confirm-modal.js"></script>
 <script>
+// ── 고정 설정 칸 (oc_characters.info_*) ──
 const INFO_LABELS = [
   { key: 'look', label: '외형' },
   { key: 'vibe', label: '인상' },
@@ -939,1067 +381,378 @@ const INFO_LABELS = [
   { key: 'personality', label: '성격' },
   { key: 'habits', label: '습관/취향' }
 ];
-const PLACEHOLDERS = {
-  look: '키, 체형, 머리색, 눈색 등',
-  vibe: '첫인상, 분위기',
-  speech: '말투 특징, 어조',
-  speechEx: '대표적인 말투 예시 문장',
-  personality: '성격, 성향',
-  habits: '자주 하는 행동, 좋아하는 것'
-};
 const GENDER_MAP = { 0: '남성', 1: '여성' };
 const COUPLE_MAP = { 0: '솔로', 1: '커플' };
+const DEFAULT_COVER = '#D5CDE9';
 
 function esc(s) {
-  const d = document.createElement('div');
-  d.textContent = String(s ?? '');
-  return d.innerHTML;
+  return String(s ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-function setSyncStatus(online) {
-  const badge = document.getElementById('syncBadge');
-  if (online) {
-    badge.classList.remove('offline');
-    badge.innerHTML = '<span class="dot"></span>실시간 연결됨';
-  } else {
-    badge.classList.add('offline');
-    badge.innerHTML = '<span class="dot"></span>오프라인';
-  }
-}
-function findCharacterById(tree, id) {
-  id = Number(id);
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+// ── 화면 상태 ──
+// owner: 'all' | 'combo' | 오너 이름.  group: 'all' | 그룹 이름 (조합일 땐 조합 id).
+// 편집·관리·지도는 아직 연결 전(2·5단계)이라 버튼만 자리를 잡아 둔다.
+const S = {
+  tree: null,
+  combos: [],
+  entries: [],     // 트리를 sort_order 순서대로 펼친 것: { c, owner, sub }
+  byId: new Map(),
+  owner: 'all',
+  group: 'all',
+  sel: null,       // 고른 캐릭터 id
+  flip: false,     // 카드 전환 애니메이션을 다시 걸기 위한 토글
+};
+
+function indexTree(tree) {
+  S.tree = tree;
+  S.entries = [];
+  S.byId = new Map();
   for (const owner of (tree.owners || [])) {
     for (const sub of (owner.subgroups || [])) {
-      for (const ch of (sub.characters || [])) {
-        if (ch.id === id) return { char: ch, ownerName: owner.name, groupLabel: sub.label };
+      for (const c of (sub.characters || [])) {
+        if (!c.id) continue;
+        const e = { c, owner, sub };
+        S.entries.push(e);
+        S.byId.set(c.id, e);
       }
     }
   }
-  return null;
 }
 
-// ============ ROUTING ============
-document.addEventListener('DOMContentLoaded', () => {
-  const id = new URLSearchParams(window.location.search).get('id');
-  const backBtn = document.getElementById('backBtn');
-  if (id) {
-    document.getElementById('topTitle').textContent = '캐릭터 설정';
-    backBtn.textContent = '← 뒤로';
-    backBtn.onclick = () => history.back();
-    loadCharacter(id);
-  } else {
-    document.getElementById('topTitle').textContent = '캐릭터 목록';
-    backBtn.textContent = '← 홈';
-    backBtn.onclick = () => { location.href = './'; };
-    const editToggle = document.getElementById('editToggle');
-    editToggle.textContent = _listManage ? '완료' : '관리';
-    editToggle.onclick = toggleListManage;
-    editToggle.style.display = 'inline-flex';
-    loadCharacterList();
+// 조합 멤버는 캐릭터 id가 아니라 이름으로 저장돼 있다(글 태그와 같은 기준). 이름으로 찾는다.
+function comboEntries(combo) {
+  const out = [];
+  for (const name of (combo?.members || [])) {
+    const e = S.entries.find(x => x.c.name === name);
+    if (e && !out.includes(e)) out.push(e);
   }
-});
+  return out;
+}
 
-// ============ DETAIL VIEW ============
-async function loadCharacter(id) {
+function currentOwner() {
+  return (S.tree.owners || []).find(o => o.name === S.owner) || null;
+}
+
+// 지금 고르기 칸에 보이는 캐릭터들(순서 그대로)
+function visibleEntries() {
+  if (S.owner === 'all') return S.entries;
+  if (S.owner === 'combo') return comboEntries(S.combos.find(c => c.id === S.group));
+  return S.entries.filter(e => e.owner.name === S.owner && (S.group === 'all' || e.sub.label === S.group));
+}
+
+// 지금 고른 캐릭터가 보이는 목록에 없으면 첫 번째 캐릭터로 넘어간다.
+function ensureSelection() {
+  const vis = visibleEntries();
+  if (!vis.length) return;
+  if (!vis.some(e => e.c.id === S.sel)) S.sel = vis[0].c.id;
+}
+
+function syncUrl() {
+  if (S.sel == null) return;
+  const url = `${location.pathname}?id=${encodeURIComponent(S.sel)}`;
+  if (location.search !== `?id=${S.sel}`) history.replaceState(null, '', url);
+}
+
+// ── 불러오기 ──
+document.addEventListener('DOMContentLoaded', load);
+
+async function load() {
   const app = document.getElementById('app');
   try {
-    const tree = await API.getCharacters();
+    const [tree, combos] = await Promise.all([
+      API.getCharacters(),
+      API.listCombos().then(r => r.items || []).catch(err => { console.error('조합 로드 실패:', err); return []; }),
+    ]);
+    indexTree(tree);
+    S.combos = combos;
     setSyncStatus(true);
-    const found = findCharacterById(tree, id);
-    if (!found) {
-      app.innerHTML = renderEmpty('캐릭터를 찾을 수 없어요', `ID: ${id}에 해당하는 캐릭터가 없습니다.`);
-      return;
-    }
-    window._charData = { ...found.char, owner: found.ownerName, group: found.groupLabel };
-    window._charTree = tree;
-    document.getElementById('editToggle').style.display = 'inline-flex';
-    renderCharDetail(false);
   } catch (err) {
     console.error(err);
-    app.innerHTML = renderEmpty('오류가 발생했어요', '데이터를 불러올 수 없습니다. 잠시 후 다시 시도해주세요.');
+    app.innerHTML = '<div class="cm-error">데이터를 불러올 수 없어요.<br>잠시 후 다시 시도해주세요.</div>';
     setSyncStatus(false);
-  }
-}
-
-function renderCharDetail(editMode) {
-  const d = window._charData;
-  const info = d.info || {};
-  const note = d.note || '';
-  const genderClass = d.gender === 1 ? 'female' : 'male';
-  const genderText = GENDER_MAP[d.gender] || '?';
-  const coupleClass = d.isCouple === 1 ? 'couple' : 'solo';
-  const coupleText = COUPLE_MAP[d.isCouple] || '?';
-  const customSections = d.customSections || [];
-  const hasOldInfo = INFO_LABELS.some(item => info[item.key]);
-  const hasInfo = customSections.length > 0 || hasOldInfo;
-
-  document.getElementById('editToggle').style.display = editMode ? 'none' : 'inline-flex';
-
-  let html = `
-    <div class="char-card">
-      <div class="char-header">
-        <div id="portraitBox">${portraitBoxHtml(d)}</div>
-        ${editMode ? `
-        <div class="portrait-actions">
-          <label class="portrait-btn" for="portraitFile">&#8593; 이미지 업로드</label>
-          <input type="file" id="portraitFile" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none">
-          ${d.portraitUrl ? `<button type="button" class="portrait-btn portrait-del" onclick="deletePortrait()">이미지 삭제</button>` : ''}
-        </div>` : ''}
-        <div class="char-name">${esc(d.name || '이름 없음')}</div>
-        <div class="char-badges">
-          <span class="badge ${genderClass}">${d.gender === 1 ? '♀' : '♂'} ${genderText}</span>
-          <span class="badge ${coupleClass}">${coupleText}</span>
-        </div>
-        <div class="char-id">${esc(d.publicCode || d.id)}</div>
-        ${d.owner || d.group ? `
-          <div class="char-meta">
-            ${d.owner ? `<span>👤 ${esc(d.owner)}</span>` : ''}
-            ${d.group ? `<span>📁 ${esc(d.group)}</span>` : ''}
-          </div>` : ''}
-      </div>
-      <div class="info-section">`;
-
-  if (editMode) {
-    window._editSections = customSections.length > 0
-      ? customSections.map(s => ({ title: s.title || '', content: s.content || '' }))
-      : INFO_LABELS.filter(item => info[item.key]).map(item => ({ title: item.label, content: info[item.key] }));
-
-    html += `
-      <div class="info-row">
-        <div class="info-label">이름</div>
-        <div class="info-value">
-          <textarea class="info-textarea" id="edit_name" placeholder="캐릭터 이름" rows="1">${esc(d.name || '')}</textarea>
-        </div>
-      </div>
-      <div class="info-row">
-        <div class="info-label">속성</div>
-        <div class="info-value">
-          <div class="field-row">
-            <select class="field-select" id="edit_gender">
-              <option value="0" ${d.gender === 0 ? 'selected' : ''}>남성</option>
-              <option value="1" ${d.gender === 1 ? 'selected' : ''}>여성</option>
-            </select>
-            <select class="field-select" id="edit_couple">
-              <option value="0" ${d.isCouple === 0 ? 'selected' : ''}>솔로</option>
-              <option value="1" ${d.isCouple === 1 ? 'selected' : ''}>커플</option>
-            </select>
-          </div>
-        </div>
-      </div>
-      <div class="info-row">
-        <div class="info-label">소속</div>
-        <div class="info-value">
-          <div class="field-row">
-            <select class="field-select" id="edit_owner" onchange="updateEditGroupOptions()"></select>
-            <select class="field-select" id="edit_group"></select>
-          </div>
-        </div>
-      </div>
-      <div id="sections-container"></div>
-      <div class="section-actions-row">
-        <button class="add-section-btn" onclick="addSection()">+ 내용 추가하기</button>
-        <button class="add-section-btn" onclick="toggleImportPanel()">📋 양식 가져오기</button>
-      </div>
-      <div class="import-row" id="importRow" style="display:none;">
-        <select class="import-select" id="importCharSelect"><option value="">캐릭터 선택</option></select>
-        <button class="import-confirm-btn" onclick="confirmImportFormat()">가져오기</button>
-      </div>
-      <div class="info-row">
-        <div class="info-label">메모</div>
-        <div class="info-value">
-          <textarea class="info-textarea" id="edit_note" placeholder="짧은 메모 (선택)">${esc(note)}</textarea>
-        </div>
-      </div>`;
-  } else {
-    if (customSections.length > 0) {
-      for (const sec of customSections) {
-        html += `
-          <div class="info-row">
-            <div class="info-label">${esc(sec.title)}</div>
-            <div class="info-value">${esc(sec.content)}</div>
-          </div>`;
-      }
-    } else if (hasOldInfo) {
-      for (const item of INFO_LABELS) {
-        const val = info[item.key];
-        if (!val) continue;
-        if (item.key === 'speechEx') {
-          html += `
-            <div class="info-row">
-              <div class="info-label">${item.label}</div>
-              <div class="info-value"><div class="speech-quote">"${esc(val)}"</div></div>
-            </div>`;
-        } else {
-          html += `
-            <div class="info-row">
-              <div class="info-label">${item.label}</div>
-              <div class="info-value">${esc(val)}</div>
-            </div>`;
-        }
-      }
-    } else {
-      html += `<div style="text-align:center;padding:40px 0;color:#a89d8e;font-size:13px;">아직 등록된 설정이 없어요<br><span style="font-size:11px;margin-top:6px;display:block">편집 버튼을 눌러 정보를 추가해보세요</span></div>`;
-    }
-    if (note) {
-      html += `
-        <div class="info-row">
-          <div class="info-label">메모</div>
-          <div class="info-value" style="color:#6b6055;font-style:italic">${esc(note)}</div>
-        </div>`;
-    }
-  }
-
-  html += `</div></div>`;
-
-  if (editMode) {
-    html += `
-      <div class="edit-actions">
-        <button class="cancel-btn" onclick="exitEditMode()">취소</button>
-        <button class="save-btn" id="saveBtn" onclick="saveCharInfo()">저장</button>
-      </div>
-      <div class="delete-char-row">
-        <button class="delete-char-btn" onclick="deleteCharacter()">캐릭터 삭제</button>
-      </div>`;
-  } else if (hasInfo || note) {
-    html += `<button class="copy-btn" onclick="copyCharacter()">📋 전체 복사</button>`;
-  }
-
-  document.getElementById('app').innerHTML = html;
-  if (editMode) {
-    renderSections();
-    wirePortraitInput();
-    wireOwnerGroupSelect();
-  }
-}
-
-// ============ OWNER/GROUP MOVE (edit mode) ============
-function wireOwnerGroupSelect() {
-  const d = window._charData;
-  const tree = window._charTree;
-  const ownerSel = document.getElementById('edit_owner');
-  if (!ownerSel || !tree) return;
-  ownerSel.innerHTML = (tree.owners || []).map(o => `<option value="${esc(o.name)}">${esc(o.name)}</option>`).join('');
-  ownerSel.value = d.owner;
-  updateEditGroupOptions();
-  document.getElementById('edit_group').value = d.group;
-}
-
-function updateEditGroupOptions() {
-  const tree = window._charTree;
-  const ownerName = document.getElementById('edit_owner').value;
-  const owner = (tree.owners || []).find(o => o.name === ownerName);
-  const groupSel = document.getElementById('edit_group');
-  groupSel.innerHTML = owner ? owner.subgroups.map(s => `<option value="${esc(s.label)}">${esc(s.label)}</option>`).join('') : '';
-}
-
-// ============ PORTRAIT (캐릭터 대표 이미지) ============
-function portraitBoxHtml(d) {
-  if (d.portraitUrl) {
-    return `<div class="char-portrait-wrap"><img class="char-portrait-img" src="${esc(d.portraitUrl)}" alt="${esc(d.name || '')}"></div>`;
-  }
-  const genderClass = d.gender === 1 ? 'female' : 'male';
-  return `<div class="char-avatar ${genderClass}">${esc((d.name || '?')[0])}</div>`;
-}
-
-function wirePortraitInput() {
-  const input = document.getElementById('portraitFile');
-  if (!input) return;
-  input.addEventListener('change', async () => {
-    const file = input.files && input.files[0];
-    if (!file) return;
-    try {
-      showToast('업로드 중...');
-      const result = await API.uploadCharacterPortrait(window._charData.id, file);
-      window._charData.portraitUrl = result.portraitUrl;
-      renderCharDetail(true);
-      showToast('이미지를 업로드했어요');
-    } catch (err) {
-      console.error(err);
-      showToast('업로드 실패. 다시 시도해주세요.');
-    } finally {
-      input.value = '';
-    }
-  });
-}
-
-async function deletePortrait() {
-  if (!(await customConfirm('대표 이미지를 삭제할까요?'))) return;
-  try {
-    await API.deleteCharacterPortrait(window._charData.id);
-    window._charData.portraitUrl = null;
-    renderCharDetail(true);
-    showToast('이미지를 삭제했어요');
-  } catch (err) {
-    console.error(err);
-    showToast('삭제 실패. 다시 시도해주세요.');
-  }
-}
-
-function renderSections() {
-  const container = document.getElementById('sections-container');
-  if (!container) return;
-  container.innerHTML = (window._editSections || []).map((sec, i) => `
-    <div class="edit-section-row">
-      <div class="edit-section-header">
-        <input class="section-title-input" value="${esc(sec.title)}" placeholder="항목 이름">
-        <button class="section-del-btn" onclick="removeSection(${i})">×</button>
-      </div>
-      <textarea class="info-textarea" placeholder="내용을 입력해주세요">${esc(sec.content)}</textarea>
-    </div>
-  `).join('');
-}
-
-function syncSectionsFromDOM() {
-  document.querySelectorAll('.edit-section-row').forEach((row, i) => {
-    if (window._editSections[i]) {
-      window._editSections[i].title = row.querySelector('.section-title-input')?.value || '';
-      window._editSections[i].content = row.querySelector('.info-textarea')?.value || '';
-    }
-  });
-}
-
-function addSection() {
-  syncSectionsFromDOM();
-  window._editSections.push({ title: '', content: '' });
-  renderSections();
-  const rows = document.querySelectorAll('.edit-section-row');
-  if (rows.length) rows[rows.length - 1].querySelector('.section-title-input')?.focus();
-}
-
-function removeSection(idx) {
-  syncSectionsFromDOM();
-  window._editSections.splice(idx, 1);
-  renderSections();
-}
-
-// ============ IMPORT FORMAT FROM ANOTHER CHARACTER ============
-let _importCharsLoaded = false;
-
-async function toggleImportPanel() {
-  const row = document.getElementById('importRow');
-  if (!row) return;
-  if (row.style.display === 'none') {
-    row.style.display = 'flex';
-    if (!_importCharsLoaded) await loadCharsForImport();
-  } else {
-    row.style.display = 'none';
-  }
-}
-
-async function loadCharsForImport() {
-  const select = document.getElementById('importCharSelect');
-  if (!select) return;
-  try {
-    const data = await API.getCharacters();
-    const currentId = window._charData?.id;
-    let options = '<option value="">캐릭터 선택</option>';
-    for (const owner of (data.owners || [])) {
-      for (const sub of (owner.subgroups || [])) {
-        for (const item of (sub.characters || [])) {
-          if (!item.id || item.id === currentId) continue;
-          options += `<option value="${esc(item.id)}">${esc(owner.name)} - ${esc(item.name)}</option>`;
-        }
-      }
-    }
-    select.innerHTML = options;
-    _importCharsLoaded = true;
-  } catch (err) {
-    console.error(err);
-    select.innerHTML = '<option value="">목록을 불러올 수 없어요</option>';
-  }
-}
-
-async function confirmImportFormat() {
-  const select = document.getElementById('importCharSelect');
-  const targetId = select?.value;
-  if (!targetId) { showToast('캐릭터를 선택해주세요'); return; }
-
-  try {
-    const tree = await API.getCharacters();
-    const found = findCharacterById(tree, targetId);
-    if (!found) { showToast('캐릭터를 찾을 수 없어요'); return; }
-    const data = found.char;
-    const customSections = data.customSections || [];
-    const info = data.info || {};
-
-    let titles;
-    if (customSections.length > 0) {
-      titles = customSections.map(s => (s.title || '').trim()).filter(Boolean);
-    } else {
-      titles = INFO_LABELS.filter(item => info[item.key]).map(item => item.label);
-    }
-
-    syncSectionsFromDOM();
-    const existingTitles = new Set((window._editSections || []).map(s => (s.title || '').trim()));
-    let addedCount = 0;
-    for (const title of titles) {
-      if (existingTitles.has(title)) continue;
-      window._editSections.push({ title, content: '' });
-      existingTitles.add(title);
-      addedCount++;
-    }
-
-    renderSections();
-    document.getElementById('importRow').style.display = 'none';
-    showToast(addedCount > 0 ? `${addedCount}개 항목을 가져왔어요` : '추가할 항목이 없어요');
-  } catch (err) {
-    console.error(err);
-    showToast('가져오기 실패. 다시 시도해주세요.');
-  }
-}
-
-function enterEditMode() { renderCharDetail(true); }
-function exitEditMode()  { renderCharDetail(false); }
-
-async function saveCharInfo() {
-  const d = window._charData;
-
-  const newName = (document.getElementById('edit_name')?.value || '').trim();
-  if (!newName) { showToast('이름을 입력해주세요'); return; }
-
-  const gender = parseInt(document.getElementById('edit_gender').value);
-  const isCouple = parseInt(document.getElementById('edit_couple').value);
-  const ownerName = document.getElementById('edit_owner').value;
-  const groupLabel = document.getElementById('edit_group').value;
-  const moving = ownerName !== d.owner || groupLabel !== d.group;
-
-  const saveBtn = document.getElementById('saveBtn');
-  saveBtn.disabled = true;
-  saveBtn.textContent = '저장 중...';
-
-  const newCustomSections = [];
-  document.querySelectorAll('.edit-section-row').forEach(row => {
-    const title = (row.querySelector('.section-title-input')?.value || '').trim();
-    const content = (row.querySelector('.info-textarea')?.value || '').trim();
-    if (title || content) newCustomSections.push({ title, content });
-  });
-  const note = (document.getElementById('edit_note')?.value || '').trim();
-
-  try {
-    if (moving) {
-      // 소속(오너/그룹)이 바뀐 경우 — random-admin.html의 saveEdit()과 동일하게 전체 트리를
-      // 받아 캐릭터 객체를 splice로 옮긴 뒤 통째로 저장한다. PUT /api/characters/:id는
-      // subgroup_id를 못 바꾸기 때문에 이 경로(전체 트리 교체)만 소속 이동을 표현할 수 있다.
-      const tree = await API.getCharacters();
-      const found = findCharacterById(tree, d.id);
-      if (!found) { showToast('캐릭터를 찾을 수 없어요'); saveBtn.disabled = false; saveBtn.textContent = '저장'; return; }
-      const targetOwner = (tree.owners || []).find(o => o.name === ownerName);
-      const targetSub = targetOwner && targetOwner.subgroups.find(s => s.label === groupLabel);
-      if (!targetOwner || !targetSub) { showToast('소속 그룹을 선택해주세요'); saveBtn.disabled = false; saveBtn.textContent = '저장'; return; }
-      if (targetSub.characters.some(it => it.id !== d.id && it.name === newName)) {
-        showToast('같은 그룹에 동일한 이름이 이미 있어요');
-        saveBtn.disabled = false; saveBtn.textContent = '저장';
-        return;
-      }
-
-      const it = found.char;
-      it.name = newName;
-      it.gender = gender;
-      it.isCouple = isCouple;
-      it.note = note;
-      it.customSections = newCustomSections;
-
-      outer: for (const owner of tree.owners) {
-        for (const sub of owner.subgroups) {
-          const idx = sub.characters.indexOf(it);
-          if (idx !== -1) { sub.characters.splice(idx, 1); break outer; }
-        }
-      }
-      targetSub.characters.push(it);
-
-      await API.saveCharacterTree(tree);
-    } else {
-      await API.updateCharacter(d.id, { name: newName, gender, isCouple, customSections: newCustomSections, note });
-    }
-
-    window._charData = { ...window._charData, name: newName, gender, isCouple, customSections: newCustomSections, note, owner: ownerName, group: groupLabel };
-    renderCharDetail(false);
-    showToast('저장되었습니다');
-  } catch (err) {
-    console.error(err);
-    saveBtn.disabled = false;
-    saveBtn.textContent = '저장';
-    showToast('저장 실패. 다시 시도해주세요.');
-    setSyncStatus(false);
-  }
-}
-
-async function deleteCharacter() {
-  const d = window._charData;
-  if (!(await customConfirm(`"${d.name}" 캐릭터를 삭제할까요? 되돌릴 수 없어요.`))) return;
-  try {
-    const tree = await API.getCharacters();
-    const found = findCharacterById(tree, d.id);
-    if (!found) { showToast('이미 삭제된 캐릭터예요'); location.href = 'character.html'; return; }
-    outer: for (const owner of tree.owners) {
-      for (const sub of owner.subgroups) {
-        const idx = sub.characters.indexOf(found.char);
-        if (idx !== -1) { sub.characters.splice(idx, 1); break outer; }
-      }
-    }
-    await API.saveCharacterTree(tree);
-    showToast('삭제했어요');
-    setTimeout(() => { location.href = 'character.html'; }, 400);
-  } catch (err) {
-    console.error(err);
-    showToast('삭제 실패. 다시 시도해주세요.');
-  }
-}
-
-// ============ LIST VIEW ============
-let _listData = null;
-let _listSort = 'id';
-let _listOwner = '';
-let _listManage = true;  // 목록 페이지는 보기보다 수정이 주 용도라 관리 모드로 시작한다
-
-async function loadCharacterList() {
-  const app = document.getElementById('app');
-  try {
-    // 관리 모드가 기본이라 조합 목록도 처음부터 필요하다. 캐릭터 트리와 함께 받아온다.
-    const [tree] = await Promise.all([API.getCharacters(), loadCombos()]);
-    _listData = tree;
-    setSyncStatus(true);
-    renderList();
-  } catch (err) {
-    console.error(err);
-    app.innerHTML = renderEmpty('오류가 발생했어요', '데이터를 불러올 수 없습니다.');
-    setSyncStatus(false);
-  }
-}
-
-function renderList() {
-  const groups = _listData.owners || [];
-  const owners = groups.map(g => g.name);
-
-  const filterBar = `
-    <div class="search-area">
-      <div class="search-row">
-        <span class="filter-label">오너</span>
-        <select class="filter-select" onchange="setOwnerFilter(this.value)">
-          <option value="">전체 오너</option>
-          ${owners.map(o => `<option value="${esc(o)}" ${_listOwner === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}
-        </select>
-      </div>
-      <div class="search-row">
-        <span class="filter-label">정렬</span>
-        <div class="sort-btns">
-          <button class="sort-btn ${_listSort === 'id' ? 'active' : ''}" onclick="setSort('id')">설정순</button>
-          <button class="sort-btn ${_listSort === 'alpha' ? 'active' : ''}" onclick="setSort('alpha')">가나다순</button>
-        </div>
-      </div>
-    </div>`;
-
-  const filtered = _listOwner ? groups.filter(g => g.name === _listOwner) : groups;
-  let listHtml = '';
-
-  for (const ownerGroup of filtered) {
-    const oi = _listData.owners.indexOf(ownerGroup);
-    let ownerContent = '';
-    (ownerGroup.subgroups || []).forEach((sub, si) => {
-      let items = [...(sub.characters || [])];
-      if (_listSort === 'alpha') {
-        items.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-      }
-      // _listSort === 'id' (설정순): 서버가 sort_order로 정렬해 내려준 순서를 그대로 사용
-      // — 관리 모드의 ▲▼로 정한 순서와 동일함.
-
-      const cellsHtml = items.map(it => {
-        const ii = sub.characters.indexOf(it);
-        const genderClass = it.gender === 1 ? 'female' : 'male';
-        const gBadge = it.gender === 1 ? 'row-badge-f' : 'row-badge-m';
-        const gText = it.gender === 1 ? '♀' : '♂';
-        const cBadge = it.isCouple === 1 ? 'row-badge-couple' : 'row-badge-solo';
-        const cText = it.isCouple === 1 ? '커플' : '솔로';
-        const portrait = it.portraitUrl
-          ? `<img src="${esc(it.portraitUrl)}" alt="${esc(it.name || '')}">`
-          : `<span class="char-row-avatar ${genderClass}">${esc((it.name || '?')[0])}</span>`;
-        const badges = `<div class="char-row-badges">
-          <span class="char-row-badge row-badge-id">${esc(it.publicCode || it.id)}</span>
-          <span class="char-row-badge ${gBadge}">${gText}</span>
-          <span class="char-row-badge ${cBadge}">${cText}</span>
-        </div>`;
-        const cardInner = `
-          <div class="char-row-portrait">${portrait}</div>
-          <span class="char-row-name">${esc(it.name)}</span>
-          ${badges}`;
-        const card = it.id
-          ? `<a class="char-row" href="character.html?id=${esc(it.id)}">${cardInner}</a>`
-          : `<div class="char-row no-id">${cardInner}</div>`;
-        const manageBar = _listManage ? `
-          <div class="char-manage-bar">
-            <button class="mgmt-arrow-btn" onclick="moveCharacterInList(${oi},${si},${ii},-1)" ${ii === 0 ? 'disabled' : ''} title="위로">▲</button>
-            <button class="mgmt-arrow-btn" onclick="moveCharacterInList(${oi},${si},${ii},1)" ${ii === sub.characters.length - 1 ? 'disabled' : ''} title="아래로">▼</button>
-            <button class="mgmt-edit-btn" onclick="openQuickEditModal(${oi},${si},${ii})">변경</button>
-            <button class="mgmt-del-btn" onclick="deleteCharacterInList(${oi},${si},${ii})">삭제</button>
-          </div>` : '';
-        return `<div class="char-cell">${card}${manageBar}</div>`;
-      }).join('');
-
-      const groupHeader = _listManage ? `
-        <div class="group-header-row">
-          <button class="mgmt-arrow-btn" onclick="moveGroupInList(${oi},${si},-1)" ${si === 0 ? 'disabled' : ''} title="위로">▲</button>
-          <button class="mgmt-arrow-btn" onclick="moveGroupInList(${oi},${si},1)" ${si === ownerGroup.subgroups.length - 1 ? 'disabled' : ''} title="아래로">▼</button>
-          <span class="list-group-header">${esc(sub.label)}</span>
-          <button class="mgmt-del-btn" style="margin-left:auto" onclick="deleteGroupInList(${oi},${si})">그룹 삭제</button>
-        </div>` : `<div class="list-group-header">${esc(sub.label)}</div>`;
-
-      // 추가 폼은 목록 맨 아래가 아니라 상단 패널(renderAddSection)에 모아뒀다.
-      ownerContent += `${groupHeader}<div class="char-grid">${cellsHtml}</div>`;
-    });
-
-    listHtml += `
-      <div class="list-owner-section">
-        <div class="list-owner-header">
-          <span class="list-owner-title">${esc(ownerGroup.name)}</span>
-          ${ownerGroup.code ? `<span class="list-owner-code">${esc(ownerGroup.code)}</span>` : ''}
-        </div>
-        ${ownerContent}
-      </div>`;
-  }
-
-  document.getElementById('app').innerHTML =
-    filterBar
-    + (_listManage ? renderAddSection() : '')
-    + (_listManage ? renderComboSection() : '')
-    + listHtml
-    + '<div style="height:40px"></div>';
-}
-
-// ============ 추가 패널 (캐릭터 / 그룹) ============
-// 예전에는 각 그룹의 캐릭터 목록 "아래"에 추가 폼이 붙어 있어서, 인원이 많으면 한참 스크롤해야
-// 했다. 상단에서 오너·그룹을 골라 추가하도록 모았다. 어느 오너/그룹을 고르고 있었는지는
-// 저장 후 재렌더링에도 유지된다(연달아 추가하기 편하게).
-let _addOwnerIdx = 0;
-let _addSubIdx = 0;
-
-function renderAddSection() {
-  const owners = _listData.owners || [];
-  if (!owners.length) return '';
-  if (_addOwnerIdx >= owners.length) _addOwnerIdx = 0;
-  const subs = owners[_addOwnerIdx].subgroups || [];
-  if (_addSubIdx >= subs.length) _addSubIdx = 0;
-
-  const ownerOptions = (selected) => owners
-    .map((o, i) => `<option value="${i}" ${i === selected ? 'selected' : ''}>${esc(o.name)}</option>`).join('');
-  const groupOptions = subs
-    .map((sg, i) => `<option value="${i}" ${i === _addSubIdx ? 'selected' : ''}>${esc(sg.label)}</option>`).join('');
-
-  return `
-    <div class="add-section">
-      <div class="add-section-title">캐릭터 추가</div>
-      <div class="add-row">
-        <select class="mgmt-select" id="addCharOwner" onchange="onAddOwnerChange(this.value)">${ownerOptions(_addOwnerIdx)}</select>
-        <select class="mgmt-select" id="addCharGroup" onchange="_addSubIdx = Number(this.value)">
-          ${groupOptions || '<option value="">그룹 없음</option>'}
-        </select>
-      </div>
-      <div class="add-row">
-        <input class="mgmt-input" id="addCharName" placeholder="캐릭터 이름"
-               onkeydown="if(event.key==='Enter')addCharacterFromPanel()">
-        <select class="mgmt-select" id="addCharGender">
-          <option value="0">♂ 남성</option>
-          <option value="1">♀ 여성</option>
-        </select>
-        <select class="mgmt-select" id="addCharCouple">
-          <option value="0">솔로</option>
-          <option value="1">커플</option>
-        </select>
-        <button class="mgmt-add-btn" onclick="addCharacterFromPanel()">+ 추가</button>
-      </div>
-
-      <div class="add-section-sep"></div>
-
-      <div class="add-section-title">그룹 추가</div>
-      <div class="add-row">
-        <select class="mgmt-select" id="addGroupOwner">${ownerOptions(_addOwnerIdx)}</select>
-        <input class="mgmt-input" id="addGroupName" placeholder="새 그룹 이름"
-               onkeydown="if(event.key==='Enter')addGroupFromPanel()">
-        <button class="mgmt-add-btn" onclick="addGroupFromPanel()">+ 추가</button>
-      </div>
-    </div>`;
-}
-
-function onAddOwnerChange(value) {
-  _addOwnerIdx = Number(value);
-  _addSubIdx = 0;
-  const subs = (_listData.owners[_addOwnerIdx] || {}).subgroups || [];
-  const sel = document.getElementById('addCharGroup');
-  sel.innerHTML = subs.length
-    ? subs.map((sg, i) => `<option value="${i}" ${i === 0 ? 'selected' : ''}>${esc(sg.label)}</option>`).join('')
-    : '<option value="">그룹 없음</option>';
-}
-
-function addCharacterFromPanel() {
-  const subs = (_listData.owners[_addOwnerIdx] || {}).subgroups || [];
-  if (!subs.length) { showToast('먼저 그룹을 만들어주세요'); return; }
-  addCharacterInList(_addOwnerIdx, _addSubIdx, {
-    name: document.getElementById('addCharName').value.trim(),
-    gender: parseInt(document.getElementById('addCharGender').value),
-    couple: parseInt(document.getElementById('addCharCouple').value),
-  });
-}
-
-function addGroupFromPanel() {
-  const oi = Number(document.getElementById('addGroupOwner').value);
-  const label = document.getElementById('addGroupName').value.trim();
-  if (!label) return;
-  // 방금 만든 그룹이 캐릭터 추가 쪽에서 바로 선택되게 한다.
-  _addOwnerIdx = oi;
-  _addSubIdx = (_listData.owners[oi].subgroups || []).length;
-  addGroupInList(oi, label);
-}
-
-// ============ 조합 (이름 붙인 캐릭터 묶음) ============
-// 글에는 저장되지 않는다 — 글쓰기에서 멤버를 한 번에 태그하고, 목록에서 "멤버가 전부 나오는 글"
-// 필터를 거는 용도의 이름표다. 그래서 여기서 멤버를 바꿔도 이미 쓴 글의 태그는 그대로 남는다.
-let _combos = [];
-
-function renderComboSection() {
-  const rows = _combos.length
-    ? _combos.map((c, i) => `
-        <div class="combo-row">
-          <span class="combo-name">${esc(c.name)}</span>
-          <span class="combo-members ${c.members.length ? '' : 'combo-empty'}">${
-            c.members.length ? esc(c.members.join(', ')) : '멤버 없음'
-          }</span>
-          <button class="combo-btn" onclick="moveCombo(${i}, -1)" ${i === 0 ? 'disabled' : ''}>▲</button>
-          <button class="combo-btn" onclick="moveCombo(${i}, 1)" ${i === _combos.length - 1 ? 'disabled' : ''}>▼</button>
-          <button class="combo-btn" onclick="openComboModal(${c.id})">편집</button>
-          <button class="combo-btn del" onclick="deleteCombo(${c.id})">삭제</button>
-        </div>`).join('')
-    : '<div class="combo-empty-note">아직 만든 조합이 없어요. 자주 같이 나오는 캐릭터들을 묶어두면 글 쓸 때 한 번에 태그할 수 있어요.</div>';
-
-  return `
-    <div class="combo-section">
-      <div class="combo-section-head">
-        <span class="combo-section-title">조합</span>
-        <button class="combo-add-btn" onclick="openComboModal(null)">+ 조합 만들기</button>
-      </div>
-      ${rows}
-    </div>`;
-}
-
-async function loadCombos() {
-  try {
-    _combos = (await API.listCombos()).items || [];
-  } catch (err) {
-    console.error('조합 로드 실패:', err);
-    _combos = [];
-  }
-}
-
-async function moveCombo(index, dir) {
-  const target = index + dir;
-  if (target < 0 || target >= _combos.length) return;
-  const next = [..._combos];
-  [next[index], next[target]] = [next[target], next[index]];
-  _combos = next;
-  renderList();
-  try {
-    _combos = (await API.reorderCombos(next.map(c => c.id))).items || next;
-  } catch (err) {
-    console.error(err);
-    showToast('순서 저장 실패');
-    await loadCombos();
-  }
-  renderList();
-}
-
-async function deleteCombo(id) {
-  const combo = _combos.find(c => c.id === id);
-  if (!combo) return;
-  const ok = await customConfirm(`조합 '${combo.name}'을 지울까요?
-이미 쓴 글의 캐릭터 태그는 그대로 남아요.`);
-  if (!ok) return;
-  try {
-    await API.deleteCombo(id);
-    await loadCombos();
-    renderList();
-    showToast('조합을 지웠어요');
-  } catch (err) {
-    console.error(err);
-    showToast('삭제 실패');
-  }
-}
-
-// ── 조합 편집 모달 ──
-let _comboEditId = null;
-let _comboPicked = [];
-
-function allCharacterNames() {
-  const groups = [];
-  (_listData.owners || []).forEach(owner => {
-    (owner.subgroups || []).forEach(sub => {
-      const names = (sub.characters || []).map(c => c.name);
-      if (names.length) groups.push({ label: `${owner.name} · ${sub.label}`, names });
-    });
-  });
-  return groups;
-}
-
-function openComboModal(id) {
-  _comboEditId = id;
-  const combo = id ? _combos.find(c => c.id === id) : null;
-  _comboPicked = combo ? [...combo.members] : [];
-  document.getElementById('comboModalTitle').textContent = combo ? '조합 편집' : '조합 만들기';
-  document.getElementById('comboName').value = combo ? combo.name : '';
-  renderComboPicker();
-  document.getElementById('comboModal').classList.add('open');
-  setTimeout(() => document.getElementById('comboName').focus(), 50);
-}
-
-function renderComboPicker() {
-  const groups = allCharacterNames();
-  const wrap = document.getElementById('comboMemberPicker');
-  document.getElementById('comboCount').textContent = `(${_comboPicked.length}명)`;
-
-  // esc()는 따옴표를 막지 않으므로 이름을 인라인 onclick에 넣지 않고 data 속성 + 바인딩으로 쓴다.
-  wrap.innerHTML = groups.map(g => `
-    <div class="combo-group-label">${esc(g.label)}</div>
-    <div>${g.names.map(n => `
-      <span class="combo-pick ${_comboPicked.includes(n) ? 'on' : ''}" data-name="${esc(n)}">${esc(n)}</span>`).join('')}</div>
-  `).join('') || '<div class="combo-empty-note">캐릭터가 없어요</div>';
-
-  wrap.querySelectorAll('.combo-pick').forEach(el => {
-    el.addEventListener('click', () => toggleComboMember(el.dataset.name));
-  });
-}
-
-function toggleComboMember(name) {
-  const i = _comboPicked.indexOf(name);
-  if (i >= 0) _comboPicked.splice(i, 1);
-  else _comboPicked.push(name);
-  renderComboPicker();
-}
-
-function closeComboModal() {
-  document.getElementById('comboModal').classList.remove('open');
-  _comboEditId = null;
-}
-
-async function saveCombo() {
-  const name = document.getElementById('comboName').value.trim();
-  if (!name) { showToast('조합 이름을 입력해주세요'); return; }
-
-  try {
-    if (_comboEditId) await API.updateCombo(_comboEditId, { name, members: _comboPicked });
-    else await API.createCombo({ name, members: _comboPicked });
-    closeComboModal();
-    await loadCombos();
-    renderList();
-    showToast('저장했어요');
-  } catch (err) {
-    console.error(err);
-    showToast(err.status === 409 ? '같은 이름의 조합이 이미 있어요' : '저장 실패');
-  }
-}
-
-function setOwnerFilter(v) { _listOwner = v; renderList(); }
-function setSort(v) { _listSort = v; renderList(); }
-
-// ============ LIST MANAGE MODE (캐릭터/그룹 추가·삭제·순서변경) ============
-// random-admin.html의 addChar/moveChar/moveGroup/delChar/delGroup/addGroup 로직을 그대로
-// 포팅한 것 — 트리를 받아 mutate하고 PUT /api/characters(전체 교체)로 저장하는 동일한 패턴.
-async function toggleListManage() {
-  _listManage = !_listManage;
-  document.getElementById('editToggle').textContent = _listManage ? '완료' : '관리';
-  renderList();
-  // 조합 목록은 관리 모드에서만 보이므로 켤 때 받아온다.
-  if (_listManage) {
-    await loadCombos();
-    if (_listManage) renderList();
-  }
-}
-
-function publicCodeSuffix(it) {
-  if (it.publicCode && it.publicCode.length >= 2) return it.publicCode.slice(-2);
-  return '0';
-}
-
-async function saveListTree() {
-  try {
-    _listData = await API.saveCharacterTree(_listData);
-    renderList();
-  } catch (err) {
-    console.error(err);
-    showToast('저장 실패. 다시 시도해주세요.');
-  }
-}
-
-function moveCharacterInList(oi, si, ii, dir) {
-  const items = _listData.owners[oi].subgroups[si].characters;
-  const target = ii + dir;
-  if (target < 0 || target >= items.length) return;
-  [items[ii], items[target]] = [items[target], items[ii]];
-  saveListTree();
-}
-
-async function deleteCharacterInList(oi, si, ii) {
-  const it = _listData.owners[oi].subgroups[si].characters[ii];
-  if (!(await customConfirm(`"${it.name}" 캐릭터를 삭제할까요?`))) return;
-  _listData.owners[oi].subgroups[si].characters.splice(ii, 1);
-  saveListTree();
-}
-
-// 값은 상단 추가 패널에서 받아 넘긴다(예전엔 그룹마다 있던 인라인 폼에서 직접 읽었음).
-function addCharacterInList(oi, si, { name, gender, couple }) {
-  if (!name) return;
-  const ownerGroup = _listData.owners[oi];
-  const sub = ownerGroup.subgroups[si];
-  if (sub.characters.some(it => it.name === name)) { showToast('이미 존재하는 캐릭터예요'); return; }
-
-  const maxCode = sub.characters.reduce((max, it) => {
-    const n = parseInt(publicCodeSuffix(it));
-    return n > max ? n : max;
-  }, 0);
-  const charCode = String(maxCode + 1).padStart(2, '0');
-  const ownerCode = ownerGroup.code || '';
-  const groupCode = sub.code || '';
-  const publicCode = ownerCode && groupCode ? `${ownerCode}${groupCode}${charCode}` : '';
-
-  const charObj = { name, gender, isCouple: couple };
-  if (publicCode) charObj.publicCode = publicCode;
-  sub.characters.push(charObj);
-  saveListTree();
-}
-
-function moveGroupInList(oi, si, dir) {
-  const subs = _listData.owners[oi].subgroups;
-  const target = si + dir;
-  if (target < 0 || target >= subs.length) return;
-  [subs[si], subs[target]] = [subs[target], subs[si]];
-  saveListTree();
-}
-
-async function deleteGroupInList(oi, si) {
-  const label = _listData.owners[oi].subgroups[si].label;
-  if (!(await customConfirm(`"${label}" 그룹 전체를 삭제할까요? 소속된 캐릭터도 모두 삭제됩니다.`))) return;
-  _listData.owners[oi].subgroups.splice(si, 1);
-  saveListTree();
-}
-
-function addGroupInList(oi, label) {
-  if (!label) return;
-  const ownerGroup = _listData.owners[oi];
-  if (ownerGroup.subgroups.some(s => s.label === label)) { showToast('이미 존재하는 그룹이에요'); return; }
-
-  const maxCode = ownerGroup.subgroups.reduce((max, s) => {
-    const n = parseInt(s.code || '0');
-    return n > max ? n : max;
-  }, 0);
-  const code = String(maxCode + 1).padStart(2, '0');
-
-  ownerGroup.subgroups.push({ label, code, characters: [] });
-  saveListTree();
-}
-
-// ============ QUICK EDIT MODAL (관리 모드의 "변경" 버튼) ============
-// random-admin.html의 editModal/openEditModal/saveEdit()과 동일한 필드·로직을 그대로 옮긴 것.
-let _quickEditTarget = null; // { oi, si, ii }
-
-function openQuickEditModal(oi, si, ii) {
-  _quickEditTarget = { oi, si, ii };
-  const it = _listData.owners[oi].subgroups[si].characters[ii];
-  document.getElementById('qeName').value = it.name;
-  document.getElementById('qeGender').value = it.gender;
-  document.getElementById('qeCouple').value = it.isCouple;
-  document.getElementById('qeNote').value = it.note || '';
-
-  const ownerSel = document.getElementById('qeOwnerSelect');
-  ownerSel.innerHTML = _listData.owners.map(o => `<option value="${esc(o.name)}">${esc(o.name)}</option>`).join('');
-  ownerSel.value = _listData.owners[oi].name;
-  updateQuickEditGroupSelect();
-  document.getElementById('qeGroupSelect').value = _listData.owners[oi].subgroups[si].label;
-
-  document.getElementById('quickEditModal').classList.add('open');
-}
-
-function updateQuickEditGroupSelect() {
-  const ownerName = document.getElementById('qeOwnerSelect').value;
-  const owner = _listData.owners.find(o => o.name === ownerName);
-  const sel = document.getElementById('qeGroupSelect');
-  sel.innerHTML = owner ? owner.subgroups.map(s => `<option value="${esc(s.label)}">${esc(s.label)}</option>`).join('') : '';
-}
-
-function closeQuickEditModal() {
-  document.getElementById('quickEditModal').classList.remove('open');
-  _quickEditTarget = null;
-}
-
-function saveQuickEdit() {
-  if (!_quickEditTarget) return;
-  const { oi, si, ii } = _quickEditTarget;
-  const it = _listData.owners[oi].subgroups[si].characters[ii];
-
-  const newName = document.getElementById('qeName').value.trim();
-  if (!newName) { showToast('이름을 입력해주세요'); return; }
-
-  const ownerName = document.getElementById('qeOwnerSelect').value;
-  const groupLabel = document.getElementById('qeGroupSelect').value;
-  const targetOwner = _listData.owners.find(o => o.name === ownerName);
-  const targetSub = targetOwner && targetOwner.subgroups.find(s => s.label === groupLabel);
-  if (!targetOwner || !targetSub) { showToast('그룹을 선택해주세요'); return; }
-
-  const siblings = targetSub.characters;
-  if (siblings.some(item => item !== it && item.name === newName)) {
-    showToast('같은 그룹에 동일한 이름이 이미 있어요');
     return;
   }
 
-  it.name = newName;
-  it.gender = parseInt(document.getElementById('qeGender').value);
-  it.isCouple = parseInt(document.getElementById('qeCouple').value);
-  it.note = document.getElementById('qeNote').value.trim();
-
-  // 오너/그룹이 바뀌었으면 기존 그룹에서 빼고 새 그룹으로 옮김 (캐릭터 객체 자체를 그대로
-  // 옮기는 거라 id/포트레이트/customSections 등 나머지 내용은 그대로 보존됨).
-  if (siblings !== _listData.owners[oi].subgroups[si].characters) {
-    _listData.owners[oi].subgroups[si].characters.splice(ii, 1);
-    siblings.push(it);
+  // ?id=N 으로 열면(연성 글의 캐릭터 그림 링크) 그 캐릭터의 오너·그룹을 고른 상태로 연다.
+  const id = Number(new URLSearchParams(location.search).get('id'));
+  const e = id ? S.byId.get(id) : null;
+  if (e) {
+    S.owner = e.owner.name;
+    S.group = e.sub.label;
+    S.sel = e.c.id;
+  } else {
+    if (id) showToast('그 캐릭터를 찾을 수 없어요');
+    S.owner = 'all';
+    S.group = 'all';
+    S.sel = S.entries[0]?.c.id ?? null;
   }
 
-  closeQuickEditModal();
-  saveListTree();
+  app.innerHTML = `
+    <section class="cm-picker cm-panel" id="picker" aria-label="캐릭터 고르기"></section>
+    <section class="cm-card-col" id="cardCol" aria-label="캐릭터 소개" aria-live="polite"></section>`;
+  document.getElementById('picker').addEventListener('click', onPickerClick);
+  document.getElementById('cardCol').addEventListener('click', onCardClick);
+  renderPicker();
+  renderCard();
+  syncUrl();
 }
 
-// ============ COPY (DETAIL) ============
-function copyCharacter() {
-  const d = window._charData;
-  if (!d) return;
-  const info = d.info || {};
-  const customSections = d.customSections || [];
-  let text = `이름: ${d.name} (${GENDER_MAP[d.gender] || '?'} / ${COUPLE_MAP[d.isCouple] || '?'})\n`;
-  if (customSections.length > 0) {
-    for (const sec of customSections) {
-      if (sec.title || sec.content) text += `${sec.title}: ${sec.content}\n`;
-    }
-  } else {
-    for (const item of INFO_LABELS) {
-      const val = info[item.key];
-      if (!val) continue;
-      text += item.key === 'speechEx' ? `${item.label}: "${val}"\n` : `${item.label}: ${val}\n`;
-    }
+// ── 고르기 칸 ──
+function renderPicker() {
+  const owners = (S.tree.owners || []).map(o => o.name);
+  const pills = [['all', '모두'], ...owners.map(n => [n, n]), ['combo', '조합']];
+
+  let html = `<div class="cm-owners" role="group" aria-label="누구 캐릭터인지 고르기">${
+    pills.map(([key, label]) => `
+      <button type="button" class="cm-owner" data-owner="${esc(key)}" aria-pressed="${S.owner === key}">${esc(label)}</button>`).join('')
+  }</div>`;
+
+  // 그룹 줄: 오너 하나를 골랐을 때는 "모두"+그룹들, 조합일 때는 조합 이름들 + "+ 조합"
+  if (S.owner === 'combo') {
+    html += `<div class="cm-groups" role="group" aria-label="조합 고르기">${
+      S.combos.map(c => `
+        <button type="button" class="cm-group" data-combo="${c.id}" aria-pressed="${S.group === c.id}"><span>${esc(c.name)}</span></button>`).join('')
+    }<button type="button" class="cm-group-add" disabled title="조합 만들기는 준비 중이에요">+ 조합</button></div>`;
+  } else if (S.owner !== 'all') {
+    const owner = currentOwner();
+    const tabs = [['all', '모두'], ...(owner?.subgroups || []).map(s => [s.label, s.label])];
+    html += `<div class="cm-groups" role="group" aria-label="그룹 고르기">${
+      tabs.map(([key, label]) => `
+        <button type="button" class="cm-group" data-group="${esc(key)}" aria-pressed="${S.group === key}"><span>${esc(label)}</span></button>`).join('')
+    }</div>`;
   }
-  if (d.note) text += `메모: ${d.note}\n`;
+
+  // 보기 · 관리 줄. 목록|지도 스위치는 지도가 있는 오너(하지)일 때만.
+  const hasMap = S.owner === '하지';
+  html += `<div class="cm-tools">
+    ${hasMap ? `<div class="cm-switch" role="group" aria-label="보는 방식">
+      <button type="button" aria-pressed="true">목록</button>
+      <button type="button" aria-pressed="false" disabled title="지도는 준비 중이에요">지도</button>
+    </div>` : ''}
+    <button type="button" class="cm-manage" aria-pressed="false" disabled title="관리는 준비 중이에요">관리</button>
+  </div>`;
+
+  html += renderBlocks();
+  document.getElementById('picker').innerHTML = html;
+}
+
+function renderBlocks() {
+  // 오너 "모두": 오너별 점선 블록 안에 그룹별 소제목
+  if (S.owner === 'all') {
+    return (S.tree.owners || []).map(owner => {
+      const secs = (owner.subgroups || []).map(sub => ({
+        title: sub.label,
+        items: S.entries.filter(e => e.sub === sub),
+      }));
+      return `<div class="cm-block owner">
+        <p class="cm-block-title">${esc(owner.name)}</p>
+        ${secs.map(s => renderSection(s, true)).join('')}
+      </div>`;
+    }).join('');
+  }
+
+  if (S.owner === 'combo') {
+    if (!S.combos.length) {
+      return '<p class="cm-note">아직 만든 조합이 없어요.</p>';
+    }
+    const combo = S.combos.find(c => c.id === S.group);
+    const items = comboEntries(combo);
+    if (!items.length) return `<p class="cm-note">이 조합엔 아직 멤버가 없어요.</p>`;
+    return `<div class="cm-block">${renderSection({ title: `${combo.name} 멤버`, items }, true)}</div>`;
+  }
+
+  const owner = currentOwner();
+  const subs = (owner?.subgroups || []).filter(s => S.group === 'all' || s.label === S.group);
+  const many = subs.length > 1;
+  const secs = subs.map(sub => ({ title: sub.label, items: S.entries.filter(e => e.sub === sub) }));
+  if (!secs.some(s => s.items.length)) return '<p class="cm-note">이 그룹엔 아직 캐릭터가 없어요.</p>';
+  return `<div class="cm-block">${secs.map(s => renderSection(s, many)).join('')}</div>`;
+}
+
+function renderSection({ title, items }, showTitle) {
+  return `<div class="cm-sec">
+    ${showTitle ? `<p class="cm-sec-title">${esc(title)}</p>` : ''}
+    <div class="cm-faces" role="group" aria-label="${esc(title)}">${items.map(faceHtml).join('')}</div>
+  </div>`;
+}
+
+function initialHtml(c) {
+  return `<span class="cm-initial ${c.gender === 1 ? 'female' : 'male'}">${esc((c.name || '?')[0])}</span>`;
+}
+
+// 얼굴 칸·지도 핀은 줄인 판(thumbUrl, 4단계)이 있으면 그걸, 없으면 원본으로 대신 보여준다.
+function faceImgHtml(c) {
+  const src = c.thumbUrl || c.portraitUrl;
+  return src ? `<img src="${esc(src)}" alt="" loading="lazy">` : initialHtml(c);
+}
+
+function faceHtml(e) {
+  const c = e.c;
+  return `<button type="button" class="cm-face" data-char="${c.id}" aria-pressed="${c.id === S.sel}">
+    <span class="cm-face-img" aria-hidden="true">${faceImgHtml(c)}</span>
+    <span class="cm-face-name">${esc(c.name)}</span>
+  </button>`;
+}
+
+function onPickerClick(ev) {
+  const btn = ev.target.closest('button');
+  if (!btn || btn.disabled) return;
+  if (btn.dataset.owner != null) return pickOwner(btn.dataset.owner);
+  if (btn.dataset.group != null) return pickGroup(btn.dataset.group);
+  if (btn.dataset.combo != null) return pickGroup(Number(btn.dataset.combo));
+  if (btn.dataset.char != null) return pickChar(Number(btn.dataset.char), true);
+}
+
+function pickOwner(owner) {
+  if (owner === S.owner) return;
+  const prevSel = S.sel;
+  S.owner = owner;
+  S.group = owner === 'combo' ? (S.combos[0]?.id ?? null) : 'all';
+  ensureSelection();
+  renderPicker();
+  if (S.sel !== prevSel) { renderCard(true); syncUrl(); }
+}
+
+function pickGroup(group) {
+  if (group === S.group) return;
+  const prevSel = S.sel;
+  S.group = group;
+  ensureSelection();
+  renderPicker();
+  if (S.sel !== prevSel) { renderCard(true); syncUrl(); }
+}
+
+function pickChar(id, fromList) {
+  if (id === S.sel) { if (fromList) scrollToCardIfStacked(); return; }
+  S.sel = id;
+  // 얼굴 칸 강조만 바꾼다(목록을 다시 그리면 스크롤·포커스가 흔들린다).
+  document.querySelectorAll('#picker .cm-face').forEach(b => {
+    b.setAttribute('aria-pressed', String(Number(b.dataset.char) === id));
+  });
+  renderCard(true);
+  syncUrl();
+  if (fromList) scrollToCardIfStacked();
+}
+
+// 폰처럼 카드가 목록 아래로 쌓였을 때만, 고른 뒤 카드 위치로 부드럽게 내려간다.
+function scrollToCardIfStacked() {
+  const picker = document.getElementById('picker');
+  const card = document.getElementById('cardCol');
+  if (!picker || !card) return;
+  const stacked = card.getBoundingClientRect().top >= picker.getBoundingClientRect().bottom - 1;
+  if (!stacked) return;
+  card.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+}
+
+// ── 캐릭터 카드 ──
+function cardFields(e) {
+  const c = e.c;
+  const info = c.info || {};
+  const fields = [];
+  if (c.tagline) fields.push({ title: '한 줄 소개', text: c.tagline });
+  for (const item of INFO_LABELS) {
+    if (info[item.key]) fields.push({ title: item.label, text: info[item.key], quote: item.key === 'speechEx' });
+  }
+  for (const sec of (c.customSections || [])) {
+    if (sec.title || sec.content) fields.push({ title: sec.title || '', text: sec.content || '' });
+  }
+  const inCombos = S.combos.filter(cb => (cb.members || []).includes(c.name)).map(cb => cb.name);
+  if (inCombos.length) fields.push({ title: '들어 있는 조합', text: inCombos.join(' · ') });
+  return fields;
+}
+
+function renderCard(animate) {
+  const col = document.getElementById('cardCol');
+  const e = S.byId.get(S.sel);
+  if (!e) {
+    col.innerHTML = `<article class="cm-card cm-panel"><div class="cm-cover"></div>
+      <div class="cm-card-body"><p class="cm-card-empty" style="padding-top:20px">아직 캐릭터가 없어요.</p></div></article>`;
+    return;
+  }
+  const c = e.c;
+  const meta = [e.owner.name, c.publicCode || c.id, GENDER_MAP[c.gender] || '?', COUPLE_MAP[c.isCouple] || '?'];
+  const fields = cardFields(e);
+
+  // 배경 칸: 배경 그림 → 배경 색 → 기본 연보라 (그림·색은 4단계에서 연결)
+  const coverStyle = [
+    `background-color: ${/^#[0-9a-fA-F]{6}$/.test(c.coverColor || '') ? c.coverColor : DEFAULT_COVER}`,
+    c.coverUrl ? `background-image: url('${encodeURI(c.coverUrl)}')` : '',
+  ].filter(Boolean).join('; ');
+
+  // A컷은 화면용 줄인 판(4단계)이 있으면 그걸, 없으면 원본
+  const acutSrc = c.portraitViewUrl || c.portraitUrl;
+
+  if (animate) S.flip = !S.flip;
+  const anim = reduceMotion.matches ? '' : (S.flip ? 'anim-a' : 'anim-b');
+
+  col.innerHTML = `
+    <article class="cm-card cm-panel ${anim}">
+      <div class="cm-card-actions">
+        <button type="button" class="cm-card-btn" data-act="copy">복사</button>
+        <button type="button" class="cm-card-btn" data-act="edit" disabled title="편집은 준비 중이에요">편집</button>
+      </div>
+      <div class="cm-cover" role="img" aria-label="${esc(c.name)} 배경" style="${esc(coverStyle)}"></div>
+      <div class="cm-card-body">
+        <div class="cm-head">
+          <div class="cm-acut" role="img" aria-label="${esc(c.name)} 그림">
+            ${acutSrc ? `<img src="${esc(acutSrc)}" alt="">` : initialHtml(c)}
+          </div>
+          <div class="cm-title">
+            <p class="cm-meta">${meta.map(esc).join(' · ')}</p>
+            <h2 class="cm-name jua">${esc(c.name)}</h2>
+            <p class="cm-role">${esc(e.sub.label)}</p>
+            ${c.note ? `<p class="cm-memo">${esc(c.note)}</p>` : ''}
+          </div>
+        </div>
+        ${fields.length ? fields.map(f => `
+          <div class="cm-field">
+            <h3>${esc(f.title)}</h3>
+            <p${f.quote ? ' class="quote"' : ''}>${esc(f.text)}</p>
+          </div>`).join('') : '<p class="cm-card-empty">아직 적어 둔 설정이 없어요.</p>'}
+      </div>
+    </article>`;
+}
+
+function onCardClick(ev) {
+  const btn = ev.target.closest('button');
+  if (!btn || btn.disabled) return;
+  if (btn.dataset.act === 'copy') copyCharacter();
+}
+
+// ── 전체 복사 ──
+function copyCharacter() {
+  const e = S.byId.get(S.sel);
+  if (!e) return;
+  const c = e.c;
+  let text = `이름: ${c.name} (${GENDER_MAP[c.gender] || '?'} / ${COUPLE_MAP[c.isCouple] || '?'})\n`;
+  if (c.note) text += `메모: ${c.note}\n`;
+  for (const f of cardFields(e)) {
+    if (f.title === '들어 있는 조합') continue;
+    text += f.quote ? `${f.title}: "${f.text}"\n` : `${f.title}: ${f.text}\n`;
+  }
   navigator.clipboard.writeText(text.trim())
     .then(() => showToast('복사되었습니다'))
     .catch(() => showToast('복사에 실패했습니다'));
 }
 
-// ============ UTIL ============
-function renderEmpty(title, desc) {
-  return `<div class="empty-state">
-    <div class="empty-icon">📄</div>
-    <div class="empty-title">${title}</div>
-    <div class="empty-desc">${desc}</div>
-  </div>`;
+// ── UTIL ──
+function setSyncStatus(online) {
+  const badge = document.getElementById('syncBadge');
+  badge.classList.toggle('offline', !online);
+  badge.innerHTML = `<span class="dot"></span>${online ? '실시간 연결됨' : '오프라인'}`;
 }
 
+let _toastTimer = null;
 function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2000);
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
 }
 </script>
 </body>
