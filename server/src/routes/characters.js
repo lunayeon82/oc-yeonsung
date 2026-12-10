@@ -107,6 +107,23 @@ const replaceTree = db.transaction((tree) => {
   const deleteSections = db.prepare('DELETE FROM oc_character_sections WHERE character_id = ?');
   const insertSection = db.prepare('INSERT INTO oc_character_sections (character_id, title, content, sort_order) VALUES (?, ?, ?, ?)');
 
+  // 삭제 되돌리기: 클라이언트가 "지우기 직전 트리"를 다시 저장하면, 그 안의 지워진 캐릭터는
+  // 원래 id를 들고 온다. 이런 id(예전에 발급됐지만 지금 행이 없는 id)는 새 id를 주지 않고 그
+  // id 그대로 되살린다 — AUTOINCREMENT라 지워진 id는 다른 캐릭터에게 다시 발급되지 않으므로
+  // 겹칠 일이 없고, 연성 글의 ?id= 링크도 그대로 이어진다.
+  // 캐릭터를 지워도 R2의 대표 그림 파일은 지우지 않으므로(DB 연결만 끊김), 트리에 담겨 온
+  // portraitUrl이 바로 그 id의 대표 그림 경로(images/portraits/{id}.{ext})일 때만 연결을 되살린다.
+  // 다른 캐릭터의 그림 경로를 붙이는 일은 이 형식 검사로 막힌다.
+  const maxIssuedId = db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'oc_characters'").get()?.seq || 0;
+  const restoreChar = db.prepare(`INSERT INTO oc_characters
+    (id, public_code, subgroup_id, name, gender, is_couple, sort_order, note, info_look, info_vibe, info_speech, info_speech_ex, info_personality, info_habits, portrait_path, portrait_updated_at)
+    VALUES (@id, @publicCode, @subgroupId, @name, @gender, @isCouple, @sortOrder, @note, @look, @vibe, @speech, @speechEx, @personality, @habits, @portraitPath, @portraitUpdatedAt)`);
+  const restorablePortrait = (id, url) => {
+    const m = /(?:^|\/)(images\/portraits\/(\d+)\.(?:png|jpe?g|webp|gif))(?:\?v=(\d+))?$/.exec(url || '');
+    if (!m || Number(m[2]) !== id) return { portraitPath: null, portraitUpdatedAt: null };
+    return { portraitPath: m[1], portraitUpdatedAt: m[3] ? Number(m[3]) : null };
+  };
+
   const keptCharIds = new Set();
 
   (tree.owners || []).forEach((owner, oi) => {
@@ -134,6 +151,9 @@ const replaceTree = db.transaction((tree) => {
         let charId;
         if (ch.id != null && existingCharIds.has(ch.id)) {
           updateChar.run({ ...fields, id: ch.id });
+          charId = ch.id;
+        } else if (Number.isInteger(ch.id) && ch.id > 0 && ch.id <= maxIssuedId && !keptCharIds.has(ch.id)) {
+          restoreChar.run({ ...fields, id: ch.id, ...restorablePortrait(ch.id, ch.portraitUrl) });
           charId = ch.id;
         } else {
           charId = insertChar.run(fields).lastInsertRowid;

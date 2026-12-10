@@ -47,6 +47,50 @@
     }
   }
 
+  // 버튼이 여러 개인 확인 모달 — customChoice(message, [{ value, label, primary }]).
+  // 고른 버튼의 value로 resolve, 닫기(✕)·바깥 클릭은 null. customConfirm과는 별도의 껍데기라
+  // 기존 customConfirm을 쓰는 페이지에는 영향이 없다.
+  var choiceOverlay = null;
+  var choiceResolve = null;
+  function closeChoice(value) {
+    choiceOverlay.classList.remove('open');
+    if (choiceResolve) { choiceResolve(value); choiceResolve = null; }
+  }
+  window.customChoice = function (message, buttons) {
+    ensureModalCss();
+    if (!choiceOverlay) {
+      choiceOverlay = document.createElement('div');
+      choiceOverlay.className = 'modal-overlay';
+      choiceOverlay.innerHTML = `
+        <div class="modal">
+          <button type="button" class="modal-exit"><img src="${prefix}assets/modal/exit.png" alt="닫기"></button>
+          <img class="modal-ribbon" src="${prefix}assets/modal/ribbon.png" alt="">
+          <p class="modal-message"></p>
+          <div class="modal-actions stretch"></div>
+        </div>
+      `;
+      choiceOverlay.querySelector('.modal-exit').addEventListener('click', () => closeChoice(null));
+      choiceOverlay.addEventListener('click', (e) => { if (e.target === choiceOverlay) closeChoice(null); });
+    }
+    if (!choiceOverlay.isConnected) document.body.appendChild(choiceOverlay);
+    if (choiceResolve) { choiceResolve(null); choiceResolve = null; }
+    return new Promise((resolve) => {
+      choiceResolve = resolve;
+      choiceOverlay.querySelector('.modal-message').textContent = message;
+      var actions = choiceOverlay.querySelector('.modal-actions');
+      actions.innerHTML = '';
+      (buttons || []).forEach(function (b) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = b.primary ? 'modal-save' : 'modal-cancel';
+        btn.textContent = b.label;
+        btn.addEventListener('click', () => closeChoice(b.value));
+        actions.appendChild(btn);
+      });
+      choiceOverlay.classList.add('open');
+    });
+  };
+
   window.customConfirm = function (message) {
     mount();
     return new Promise((resolve) => {

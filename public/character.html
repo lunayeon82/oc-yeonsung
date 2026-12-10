@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script src="/assets/pwa.js" defer></script>
 <link rel="stylesheet" href="assets/theme.css">
+<link rel="stylesheet" href="assets/modal.css">
 <style>
   /* 색·크기·간격은 docs/character-map/mock/Characters.dc.html 시안 값을 그대로 옮긴 것.
      이 페이지 전용 스타일이라 공용 theme.css는 건드리지 않는다. */
@@ -363,6 +364,205 @@
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+  /* ── 관리 모드 ── */
+  .cm-manage[aria-pressed="true"] { color: #B0455A; }
+  .cm-managebar {
+    padding: 12px 14px;
+    border-radius: 18px;
+    background: #F3EEF9;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .cm-managebar-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cm-tool {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 14px;
+    background: #FFFFFF;
+    font-size: 13px;
+    font-weight: 500;
+    color: #5B4F70;
+  }
+  .cm-managebar p { font-size: 12.5px; line-height: 1.7; color: #7A6A99; }
+
+  .cm-face-wrap { position: relative; min-width: 0; display: flex; }
+  .cm-face-wrap .cm-face { flex: 1; }
+  .cm-face-del {
+    position: absolute;
+    right: -5px;
+    top: -7px;
+    z-index: 1;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border-radius: 50%;
+    background: #D9687A;
+    color: #FFFFFF;
+    font-size: 15px;
+    line-height: 18px;
+    text-align: center;
+    border: 2px solid #FFFFFF;
+  }
+  /* 보이는 크기는 22px, 누르는 범위는 44px */
+  .cm-face-del::before { content: ''; position: absolute; inset: -11px; }
+
+  .cm-sec-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+  .cm-sec-head .cm-sec-title { margin-right: auto; }
+  .cm-mini {
+    min-width: 36px;
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    font-size: 12px;
+    font-weight: 500;
+    color: #8C76B3;
+  }
+  .cm-mini:disabled { opacity: .35; }
+  .cm-mini.danger { color: #B0455A; }
+  .cm-empty-sub { font-size: 12px; color: #B3A8C9; padding: 2px 0 4px; }
+
+  /* 지웠어 · 되돌리기 */
+  .cm-undo {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    z-index: 120;
+    transform: translateX(-50%) translateY(20px);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100vw - 32px);
+    padding: 4px 6px 4px 20px;
+    border-radius: 999px;
+    background: #4A3F5C;
+    color: #FBF7EF;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all .3s;
+  }
+  .cm-undo.show { opacity: 1; transform: translateX(-50%); pointer-events: auto; }
+  .cm-undo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cm-undo button {
+    flex: none;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #F7D866;
+    font-weight: 700;
+  }
+
+  /* ── 카드 편집 ── */
+  .cm-card-btn.primary {
+    background: #A58FC9;
+    color: #FFFFFF;
+    border: 3px solid #FFFFFF;
+    box-shadow: 0 4px 0 #8C76B3;
+  }
+  .cm-in {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 2px dashed #C9B8E3;
+    background: #FFFFFF;
+    font-family: 'ko-font', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    color: #4A3F5C;
+    outline: none;
+  }
+  .cm-in:focus { border-style: solid; border-color: #A58FC9; }
+  textarea.cm-in { resize: vertical; min-height: 64px; }
+  select.cm-in { width: auto; min-height: 44px; padding: 6px 10px; font-size: 14px; cursor: pointer; }
+  .cm-in.name { font-family: 'Jua', 'ko-font', sans-serif; font-size: 28px; padding: 6px 14px; }
+  .cm-in.small { font-size: 13px; padding: 8px 12px; }
+  .cm-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .cm-row .cm-in { flex: 1 1 110px; }
+  .cm-row-label { font-size: 12px; font-weight: 500; color: #8C76B3; min-width: 32px; }
+
+  .cm-acut-tools {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 8px;
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+  }
+  .cm-acut-tools label, .cm-acut-tools button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 12px;
+    background: rgba(255,255,255,.92);
+    font-size: 13px;
+    color: #5B4F70;
+    cursor: pointer;
+  }
+  .cm-acut-tools button { color: #B0455A; }
+  .cm-acut-tools label:focus-within { outline: 2px solid #A58FC9; }
+
+  .cm-sec-edit-head { display: flex; gap: 6px; align-items: center; }
+  .cm-sec-edit-head .cm-in { flex: 1; font-family: 'Jua', 'ko-font', sans-serif; color: #8C76B3; }
+  .cm-x {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #B0455A;
+    font-size: 18px;
+  }
+  .cm-edit-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cm-dashed-btn {
+    flex: 1 1 140px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 2px dashed #C9B8E3;
+    border-radius: 14px;
+    background: transparent;
+    font-size: 13px;
+    color: #7A6A99;
+  }
+  .cm-delete-char {
+    align-self: flex-start;
+    min-height: 44px;
+    margin-top: 8px;
+    padding: 0 16px;
+    border: 2px solid #EBC3CB;
+    border-radius: 14px;
+    background: transparent;
+    font-size: 13px;
+    color: #B0455A;
+  }
+  .cm-edit-help { font-size: 13px; line-height: 1.7; color: #7A6A99; }
+
+  /* 빠른 편집의 ◀ ▶ 순서 */
+  .qe-order { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .qe-order button {
+    min-width: 44px;
+    min-height: 44px;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    font-size: 15px;
+    color: var(--text-dim);
+  }
+  .qe-order button:disabled { opacity: .35; }
+  .qe-order span { font-size: 13px; color: var(--text-dim); min-width: 64px; text-align: center; }
+  .modal .modal-hint { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cm-undo { transition: none; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .cm-card.anim-a, .cm-card.anim-b { animation: none; }
     .cm-owner, .cm-group, .cm-face, .cm-switch button { transition: none; }
@@ -381,21 +581,140 @@
 
 <div class="toast" id="toast"></div>
 
+<div class="cm-undo" id="undoBar" role="status" aria-live="polite">
+  <span id="undoText"></span>
+  <button type="button" id="undoBtn">되돌리기</button>
+</div>
+
+<!-- 관리 중 얼굴 칸을 누르면 뜨는 빠른 편집 (예전 "변경" 모달 + ◀ ▶ 순서) -->
+<div class="modal-overlay" id="quickEditModal">
+  <div class="modal">
+    <button type="button" class="modal-exit" data-close><img src="assets/modal/exit.png" alt="닫기"></button>
+    <img class="modal-ribbon" src="assets/modal/ribbon.png" alt="">
+    <h3>캐릭터 빠른 편집</h3>
+    <div class="modal-field">
+      <label class="modal-label">순서</label>
+      <div class="qe-order">
+        <button type="button" id="qePrev" aria-label="앞으로">◀</button>
+        <span id="qePos"></span>
+        <button type="button" id="qeNext" aria-label="뒤로">▶</button>
+      </div>
+      <p class="modal-hint">순서는 누르는 즉시 저장돼요.</p>
+    </div>
+    <div class="modal-field">
+      <label class="modal-label" for="qeName">이름</label>
+      <input class="modal-input" id="qeName" placeholder="캐릭터 이름">
+    </div>
+    <div class="modal-field">
+      <label class="modal-label" for="qeOwner">오너</label>
+      <select class="modal-select" id="qeOwner"></select>
+    </div>
+    <div class="modal-field">
+      <label class="modal-label" for="qeGroup">그룹</label>
+      <select class="modal-select" id="qeGroup"></select>
+    </div>
+    <div class="modal-field">
+      <label class="modal-label" for="qeGender">성별</label>
+      <select class="modal-select" id="qeGender">
+        <option value="0">♂ 남성</option>
+        <option value="1">♀ 여성</option>
+      </select>
+    </div>
+    <div class="modal-field">
+      <label class="modal-label" for="qeCouple">커플 여부</label>
+      <select class="modal-select" id="qeCouple">
+        <option value="0">솔로</option>
+        <option value="1">커플</option>
+      </select>
+    </div>
+    <div class="modal-field">
+      <label class="modal-label" for="qeNote">메모</label>
+      <textarea class="modal-input" id="qeNote" rows="2" style="resize:vertical" placeholder="짧은 메모 (선택 사항)"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="modal-cancel" data-close>취소</button>
+      <button type="button" class="modal-save" id="qeSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- + 캐릭터 -->
+<div class="modal-overlay" id="addCharModal">
+  <div class="modal">
+    <button type="button" class="modal-exit" data-close><img src="assets/modal/exit.png" alt="닫기"></button>
+    <img class="modal-ribbon" src="assets/modal/ribbon.png" alt="">
+    <h3>캐릭터 추가</h3>
+    <div class="modal-field">
+      <label class="modal-label" for="acName">이름</label>
+      <input class="modal-input" id="acName" placeholder="캐릭터 이름">
+    </div>
+    <div class="modal-field">
+      <label class="modal-label" for="acOwner">오너</label>
+      <select class="modal-select" id="acOwner"></select>
+    </div>
+    <div class="modal-field">
+      <label class="modal-label" for="acGroup">그룹</label>
+      <select class="modal-select" id="acGroup"></select>
+    </div>
+    <div class="modal-field">
+      <label class="modal-label" for="acGender">성별</label>
+      <select class="modal-select" id="acGender">
+        <option value="0">♂ 남성</option>
+        <option value="1">♀ 여성</option>
+      </select>
+    </div>
+    <div class="modal-field">
+      <label class="modal-label" for="acCouple">커플 여부</label>
+      <select class="modal-select" id="acCouple">
+        <option value="0">솔로</option>
+        <option value="1">커플</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="modal-cancel" data-close>취소</button>
+      <button type="button" class="modal-save" id="acSave">추가</button>
+    </div>
+  </div>
+</div>
+
+<!-- + 그룹 / 그룹 이름 바꾸기 -->
+<div class="modal-overlay" id="groupModal">
+  <div class="modal">
+    <button type="button" class="modal-exit" data-close><img src="assets/modal/exit.png" alt="닫기"></button>
+    <img class="modal-ribbon" src="assets/modal/ribbon.png" alt="">
+    <h3 id="gmTitle">그룹 추가</h3>
+    <div class="modal-field" id="gmOwnerField">
+      <label class="modal-label" for="gmOwner">오너</label>
+      <select class="modal-select" id="gmOwner"></select>
+    </div>
+    <div class="modal-field">
+      <label class="modal-label" for="gmName">그룹 이름</label>
+      <input class="modal-input" id="gmName" placeholder="그룹 이름" maxlength="40">
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="modal-cancel" data-close>취소</button>
+      <button type="button" class="modal-save" id="gmSave">저장</button>
+    </div>
+  </div>
+</div>
+
 <script src="assets/personal-nav.js"></script>
 <script src="assets/api.js"></script>
+<script src="assets/confirm-modal.js"></script>
 <script>
 // ── 고정 설정 칸 (oc_characters.info_*) ──
 const INFO_LABELS = [
-  { key: 'look', label: '외형' },
-  { key: 'vibe', label: '인상' },
-  { key: 'speech', label: '말투' },
-  { key: 'speechEx', label: '말투 예시' },
-  { key: 'personality', label: '성격' },
-  { key: 'habits', label: '습관/취향' }
+  { key: 'look', label: '외형', ph: '키, 체형, 머리색, 눈색 등' },
+  { key: 'vibe', label: '인상', ph: '첫인상, 분위기' },
+  { key: 'speech', label: '말투', ph: '말투 특징, 어조' },
+  { key: 'speechEx', label: '말투 예시', ph: '대표적인 말투 예시 문장' },
+  { key: 'personality', label: '성격', ph: '성격, 성향' },
+  { key: 'habits', label: '습관/취향', ph: '자주 하는 행동, 좋아하는 것' }
 ];
 const GENDER_MAP = { 0: '남성', 1: '여성' };
 const COUPLE_MAP = { 0: '솔로', 1: '커플' };
 const DEFAULT_COVER = '#D5CDE9';
+const UNDO_MS = 6000;
 
 function esc(s) {
   return String(s ?? '')
@@ -403,11 +722,18 @@ function esc(s) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+// "남다은을" / "에페를" — 마지막 글자 받침으로 을/를을 고른다.
+function eulReul(word) {
+  const ch = String(word || '').trim().slice(-1);
+  const code = ch.charCodeAt(0) - 0xAC00;
+  if (code < 0 || code > 11171) return `${word}을(를)`;
+  return `${word}${code % 28 ? '을' : '를'}`;
+}
+
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 // ── 화면 상태 ──
 // owner: 'all' | 'combo' | 오너 이름.  group: 'all' | 그룹 이름 (조합일 땐 조합 id).
-// 편집·관리·지도는 아직 연결 전(2·5단계)이라 버튼만 자리를 잡아 둔다.
 const S = {
   tree: null,
   combos: [],
@@ -417,6 +743,10 @@ const S = {
   group: 'all',
   sel: null,       // 고른 캐릭터 id
   flip: false,     // 카드 전환 애니메이션을 다시 걸기 위한 토글
+  manage: false,   // 관리 모드 (그룹 줄 아래 도구 + 얼굴 칸 −)
+  edit: null,      // 카드 편집 중일 때의 초안 (아래 startEdit 참고)
+  dirty: false,    // 편집 초안에 저장 안 한 내용이 있는지
+  busy: false,     // 저장 중 (중복 저장 막기)
 };
 
 function indexTree(tree) {
@@ -445,9 +775,10 @@ function comboEntries(combo) {
   return out;
 }
 
-function currentOwner() {
-  return (S.tree.owners || []).find(o => o.name === S.owner) || null;
+function ownerByName(name) {
+  return (S.tree.owners || []).find(o => o.name === name) || null;
 }
+function currentOwner() { return ownerByName(S.owner); }
 
 // 지금 고르기 칸에 보이는 캐릭터들(순서 그대로)
 function visibleEntries() {
@@ -459,14 +790,13 @@ function visibleEntries() {
 // 지금 고른 캐릭터가 보이는 목록에 없으면 첫 번째 캐릭터로 넘어간다.
 function ensureSelection() {
   const vis = visibleEntries();
-  if (!vis.length) return;
+  if (!vis.length) { if (!S.byId.has(S.sel)) S.sel = S.entries[0]?.c.id ?? null; return; }
   if (!vis.some(e => e.c.id === S.sel)) S.sel = vis[0].c.id;
 }
 
 function syncUrl() {
   if (S.sel == null) return;
-  const url = `${location.pathname}?id=${encodeURIComponent(S.sel)}`;
-  if (location.search !== `?id=${S.sel}`) history.replaceState(null, '', url);
+  if (location.search !== `?id=${S.sel}`) history.replaceState(null, '', `${location.pathname}?id=${S.sel}`);
 }
 
 // ── 불러오기 ──
@@ -507,12 +837,33 @@ async function load() {
     <section class="cm-picker cm-panel" id="picker" aria-label="캐릭터 고르기"></section>
     <section class="cm-card-col" id="cardCol" aria-label="캐릭터 소개" aria-live="polite"></section>`;
   document.getElementById('picker').addEventListener('click', onPickerClick);
-  document.getElementById('cardCol').addEventListener('click', onCardClick);
+  const cardCol = document.getElementById('cardCol');
+  cardCol.addEventListener('click', onCardClick);
+  cardCol.addEventListener('input', onCardInput);
+  cardCol.addEventListener('change', onCardChange);
+  wireModals();
   renderPicker();
   renderCard();
   syncUrl();
   updateLayout();
   new ResizeObserver(updateLayout).observe(app);
+}
+
+// 저장 후 서버가 돌려준 트리를 반영한다. 고른 오너·그룹·캐릭터는 가능한 한 그대로 둔다.
+function applyTree(tree, { animate = false } = {}) {
+  const prevSel = S.sel;
+  indexTree(tree);
+  if (S.owner !== 'all' && S.owner !== 'combo') {
+    const owner = currentOwner();
+    if (!owner) { S.owner = 'all'; S.group = 'all'; }
+    else if (S.group !== 'all' && !owner.subgroups.some(s => s.label === S.group)) S.group = 'all';
+  }
+  if (!S.byId.has(S.sel)) S.sel = null;
+  ensureSelection();
+  if (S.edit && S.edit.id !== S.sel) endEdit();
+  renderPicker();
+  renderCard(animate || S.sel !== prevSel);
+  syncUrl();
 }
 
 // ── 고르기 칸 ──
@@ -540,39 +891,46 @@ function renderPicker() {
     }</div>`;
   }
 
-  // 보기 · 관리 줄. 목록|지도 스위치는 지도가 있는 오너(하지)일 때만.
+  // 보기 · 관리 줄. 목록|지도 스위치는 지도가 있는 오너(하지)일 때만. 조합 탭은 관리 대상이 아니다.
   const hasMap = S.owner === '하지';
+  const canManage = S.owner !== 'combo';
   html += `<div class="cm-tools">
     ${hasMap ? `<div class="cm-switch" role="group" aria-label="보는 방식">
       <button type="button" aria-pressed="true">목록</button>
       <button type="button" aria-pressed="false" disabled title="지도는 준비 중이에요">지도</button>
     </div>` : ''}
-    <button type="button" class="cm-manage" aria-pressed="false" disabled title="관리는 준비 중이에요">관리</button>
+    ${canManage ? `<button type="button" class="cm-manage" data-act="manage" aria-pressed="${S.manage}">${S.manage ? '관리 끝내기' : '관리'}</button>` : ''}
   </div>`;
+
+  if (S.manage && canManage) {
+    html += `<div class="cm-managebar">
+      <div class="cm-managebar-tools">
+        <button type="button" class="cm-tool" data-act="add-char">+ 캐릭터</button>
+        <button type="button" class="cm-tool" data-act="add-group">+ 그룹</button>
+      </div>
+      <p>얼굴을 누르면 작은 창이 떠서 ◀ ▶ 순서, 소속 그룹, 이름·성별을 바꿔. 빨간 −는 삭제(한 번 더 물어봄). 바꾸는 즉시 저장돼.</p>
+    </div>`;
+  }
 
   html += renderBlocks();
   document.getElementById('picker').innerHTML = html;
 }
 
+function managing() { return S.manage && S.owner !== 'combo'; }
+
 function renderBlocks() {
   // 오너 "모두": 오너별 점선 블록 안에 그룹별 소제목
   if (S.owner === 'all') {
-    return (S.tree.owners || []).map(owner => {
-      const secs = (owner.subgroups || []).map(sub => ({
-        title: sub.label,
-        items: S.entries.filter(e => e.sub === sub),
-      }));
-      return `<div class="cm-block owner">
+    return (S.tree.owners || []).map(owner => `<div class="cm-block owner">
         <p class="cm-block-title">${esc(owner.name)}</p>
-        ${secs.map(s => renderSection(s, true)).join('')}
-      </div>`;
-    }).join('');
+        ${(owner.subgroups || []).map(sub => renderSection({
+          title: sub.label, items: S.entries.filter(e => e.sub === sub), owner, sub,
+        }, true)).join('')}
+      </div>`).join('');
   }
 
   if (S.owner === 'combo') {
-    if (!S.combos.length) {
-      return '<p class="cm-note">아직 만든 조합이 없어요.</p>';
-    }
+    if (!S.combos.length) return '<p class="cm-note">아직 만든 조합이 없어요.</p>';
     const combo = S.combos.find(c => c.id === S.group);
     const items = comboEntries(combo);
     if (!items.length) return `<p class="cm-note">이 조합엔 아직 멤버가 없어요.</p>`;
@@ -581,17 +939,36 @@ function renderBlocks() {
 
   const owner = currentOwner();
   const subs = (owner?.subgroups || []).filter(s => S.group === 'all' || s.label === S.group);
+  if (!subs.length) return '<p class="cm-note">아직 그룹이 없어요.</p>';
   const many = subs.length > 1;
-  const secs = subs.map(sub => ({ title: sub.label, items: S.entries.filter(e => e.sub === sub) }));
-  if (!secs.some(s => s.items.length)) return '<p class="cm-note">이 그룹엔 아직 캐릭터가 없어요.</p>';
-  return `<div class="cm-block">${secs.map(s => renderSection(s, many)).join('')}</div>`;
+  const secs = subs.map(sub => ({ title: sub.label, items: S.entries.filter(e => e.sub === sub), owner, sub }));
+  if (!managing() && !secs.some(s => s.items.length)) return '<p class="cm-note">이 그룹엔 아직 캐릭터가 없어요.</p>';
+  // 관리 중에는 그룹이 하나만 보여도 소제목(이름 바꾸기 · 순서 · 삭제)을 보여 준다.
+  return `<div class="cm-block">${secs.map(s => renderSection(s, many || managing())).join('')}</div>`;
 }
 
-function renderSection({ title, items }, showTitle) {
-  return `<div class="cm-sec">
-    ${showTitle ? `<p class="cm-sec-title">${esc(title)}</p>` : ''}
-    <div class="cm-faces" role="group" aria-label="${esc(title)}">${items.map(faceHtml).join('')}</div>
-  </div>`;
+function renderSection({ title, items, owner, sub }, showTitle) {
+  let head = '';
+  if (showTitle) {
+    if (managing() && sub) {
+      const subs = owner.subgroups;
+      const si = subs.indexOf(sub);
+      const key = `data-owner-name="${esc(owner.name)}" data-sub="${esc(sub.label)}"`;
+      head = `<div class="cm-sec-head">
+        <p class="cm-sec-title">${esc(title)}</p>
+        <button type="button" class="cm-mini" data-act="rename-group" ${key}>이름</button>
+        <button type="button" class="cm-mini" data-act="group-up" ${key} ${si === 0 ? 'disabled' : ''} aria-label="${esc(title)} 위로">▲</button>
+        <button type="button" class="cm-mini" data-act="group-down" ${key} ${si === subs.length - 1 ? 'disabled' : ''} aria-label="${esc(title)} 아래로">▼</button>
+        <button type="button" class="cm-mini danger" data-act="del-group" ${key}>삭제</button>
+      </div>`;
+    } else {
+      head = `<p class="cm-sec-title">${esc(title)}</p>`;
+    }
+  }
+  const body = items.length
+    ? `<div class="cm-faces" role="group" aria-label="${esc(title)}">${items.map(faceHtml).join('')}</div>`
+    : (managing() ? '<p class="cm-empty-sub">비어 있어요</p>' : '');
+  return `<div class="cm-sec">${head}${body}</div>`;
 }
 
 function initialHtml(c) {
@@ -606,23 +983,40 @@ function faceImgHtml(c) {
 
 function faceHtml(e) {
   const c = e.c;
-  return `<button type="button" class="cm-face" data-char="${c.id}" aria-pressed="${c.id === S.sel}">
+  const face = `<button type="button" class="cm-face" data-char="${c.id}" aria-pressed="${c.id === S.sel}"${managing() ? ` aria-label="${esc(c.name)} 빠른 편집"` : ''}>
     <span class="cm-face-img" aria-hidden="true">${faceImgHtml(c)}</span>
     <span class="cm-face-name">${esc(c.name)}</span>
   </button>`;
+  if (!managing()) return face;
+  return `<div class="cm-face-wrap">${face}<button type="button" class="cm-face-del" data-act="del-char" data-id="${c.id}" aria-label="${esc(c.name)} 삭제">−</button></div>`;
 }
 
-function onPickerClick(ev) {
+async function onPickerClick(ev) {
   const btn = ev.target.closest('button');
   if (!btn || btn.disabled) return;
-  if (btn.dataset.owner != null) return pickOwner(btn.dataset.owner);
-  if (btn.dataset.group != null) return pickGroup(btn.dataset.group);
-  if (btn.dataset.combo != null) return pickGroup(Number(btn.dataset.combo));
-  if (btn.dataset.char != null) return pickChar(Number(btn.dataset.char), true);
+  const d = btn.dataset;
+  if (d.owner != null && !d.act) return pickOwner(d.owner);
+  if (d.group != null) return pickGroup(d.group);
+  if (d.combo != null) return pickGroup(Number(d.combo));
+  if (d.char != null) {
+    if (managing()) return openQuickEdit(Number(d.char));
+    return pickChar(Number(d.char), true);
+  }
+  switch (d.act) {
+    case 'manage': return toggleManage();
+    case 'add-char': return openAddChar();
+    case 'add-group': return openGroupModal(null);
+    case 'del-char': return deleteCharacter(Number(d.id));
+    case 'rename-group': return openGroupModal({ owner: d.ownerName, label: d.sub });
+    case 'group-up': return moveGroup(d.ownerName, d.sub, -1);
+    case 'group-down': return moveGroup(d.ownerName, d.sub, 1);
+    case 'del-group': return deleteGroup(d.ownerName, d.sub);
+  }
 }
 
-function pickOwner(owner) {
+async function pickOwner(owner) {
   if (owner === S.owner) return;
+  if (!(await leaveEdit())) return;
   const prevSel = S.sel;
   S.owner = owner;
   S.group = owner === 'combo' ? (S.combos[0]?.id ?? null) : 'all';
@@ -631,8 +1025,9 @@ function pickOwner(owner) {
   if (S.sel !== prevSel) { renderCard(true); syncUrl(); }
 }
 
-function pickGroup(group) {
+async function pickGroup(group) {
   if (group === S.group) return;
+  if (!(await leaveEdit())) return;
   const prevSel = S.sel;
   S.group = group;
   ensureSelection();
@@ -640,8 +1035,9 @@ function pickGroup(group) {
   if (S.sel !== prevSel) { renderCard(true); syncUrl(); }
 }
 
-function pickChar(id, fromList) {
+async function pickChar(id, fromList) {
   if (id === S.sel) { if (fromList) scrollToCardIfStacked(); return; }
+  if (!(await leaveEdit())) return;
   S.sel = id;
   // 얼굴 칸 강조만 바꾼다(목록을 다시 그리면 스크롤·포커스가 흔들린다).
   document.querySelectorAll('#picker .cm-face').forEach(b => {
@@ -650,6 +1046,11 @@ function pickChar(id, fromList) {
   renderCard(true);
   syncUrl();
   if (fromList) scrollToCardIfStacked();
+}
+
+function toggleManage() {
+  S.manage = !S.manage;
+  renderPicker();
 }
 
 // 세 칸이 나란히 섰는지(PC) 위아래로 쌓였는지(폰)를 main의 .stacked로 표시한다.
@@ -663,7 +1064,7 @@ function isStacked() {
 }
 
 function updateLayout() {
-  document.getElementById('app').classList.toggle('stacked', isStacked());
+  document.getElementById('app')?.classList.toggle('stacked', isStacked());
 }
 
 // 폰처럼 카드가 목록 아래로 쌓였을 때만, 고른 뒤 카드 위치로 부드럽게 내려간다.
@@ -673,7 +1074,7 @@ function scrollToCardIfStacked() {
   card.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
 }
 
-// ── 캐릭터 카드 ──
+// ── 캐릭터 카드 (보기) ──
 function cardFields(e) {
   const c = e.c;
   const info = c.info || {};
@@ -690,6 +1091,14 @@ function cardFields(e) {
   return fields;
 }
 
+function coverStyle(c) {
+  // 배경 칸: 배경 그림 → 배경 색 → 기본 연보라 (그림·색은 4단계에서 연결)
+  return [
+    `background-color: ${/^#[0-9a-fA-F]{6}$/.test(c.coverColor || '') ? c.coverColor : DEFAULT_COVER}`,
+    c.coverUrl ? `background-image: url('${encodeURI(c.coverUrl)}')` : '',
+  ].filter(Boolean).join('; ');
+}
+
 function renderCard(animate) {
   const col = document.getElementById('cardCol');
   const e = S.byId.get(S.sel);
@@ -698,29 +1107,24 @@ function renderCard(animate) {
       <div class="cm-card-body"><p class="cm-card-empty" style="padding-top:20px">아직 캐릭터가 없어요.</p></div></article>`;
     return;
   }
+  if (animate) S.flip = !S.flip;
+  const anim = (!animate || reduceMotion.matches) ? '' : (S.flip ? 'anim-a' : 'anim-b');
+  col.innerHTML = S.edit ? editCardHtml(e, anim) : viewCardHtml(e, anim);
+}
+
+function viewCardHtml(e, anim) {
   const c = e.c;
   const meta = [e.owner.name, c.publicCode || c.id, GENDER_MAP[c.gender] || '?', COUPLE_MAP[c.isCouple] || '?'];
   const fields = cardFields(e);
-
-  // 배경 칸: 배경 그림 → 배경 색 → 기본 연보라 (그림·색은 4단계에서 연결)
-  const coverStyle = [
-    `background-color: ${/^#[0-9a-fA-F]{6}$/.test(c.coverColor || '') ? c.coverColor : DEFAULT_COVER}`,
-    c.coverUrl ? `background-image: url('${encodeURI(c.coverUrl)}')` : '',
-  ].filter(Boolean).join('; ');
-
   // A컷은 화면용 줄인 판(4단계)이 있으면 그걸, 없으면 원본
   const acutSrc = c.portraitViewUrl || c.portraitUrl;
-
-  if (animate) S.flip = !S.flip;
-  const anim = reduceMotion.matches ? '' : (S.flip ? 'anim-a' : 'anim-b');
-
-  col.innerHTML = `
+  return `
     <article class="cm-card cm-panel ${anim}">
       <div class="cm-card-actions">
         <button type="button" class="cm-card-btn" data-act="copy">복사</button>
-        <button type="button" class="cm-card-btn" data-act="edit" disabled title="편집은 준비 중이에요">편집</button>
+        <button type="button" class="cm-card-btn" data-act="edit" aria-pressed="false">편집</button>
       </div>
-      <div class="cm-cover" role="img" aria-label="${esc(c.name)} 배경" style="${esc(coverStyle)}"></div>
+      <div class="cm-cover" role="img" aria-label="${esc(c.name)} 배경" style="${esc(coverStyle(c))}"></div>
       <div class="cm-card-body">
         <div class="cm-head">
           <div class="cm-acut" role="img" aria-label="${esc(c.name)} 그림">
@@ -742,10 +1146,639 @@ function renderCard(animate) {
     </article>`;
 }
 
-function onCardClick(ev) {
+// ── 캐릭터 카드 (편집) ──
+// 편집은 카드 그 자리에서 한다. 고친 내용은 S.edit(초안)에만 들고 있다가 "저장"에서 한 번에
+// 보낸다 — 그림(A컷)도 고른 파일을 미리보기로만 보여 주고 저장 때 올린다.
+function startEdit() {
+  const e = S.byId.get(S.sel);
+  if (!e) return;
+  const c = e.c;
+  const info = c.info || {};
+  S.edit = {
+    id: c.id,
+    name: c.name || '',
+    gender: c.gender === 1 ? 1 : 0,
+    isCouple: c.isCouple === 1 ? 1 : 0,
+    note: c.note || '',
+    owner: e.owner.name,
+    group: e.sub.label,
+    info: Object.fromEntries(INFO_LABELS.map(it => [it.key, info[it.key] || ''])),
+    sections: (c.customSections || []).map(s => ({ title: s.title || '', content: s.content || '' })),
+    portraitFile: null,     // 새로 고른 A컷 파일
+    portraitPreview: null,  // 그 파일의 미리보기 주소(objectURL)
+    portraitDelete: false,  // A컷 지우기
+    importOpen: false,
+  };
+  S.dirty = false;
+  renderCard();
+}
+
+function endEdit() {
+  if (S.edit?.portraitPreview) URL.revokeObjectURL(S.edit.portraitPreview);
+  S.edit = null;
+  S.dirty = false;
+}
+
+function markDirty() { S.dirty = true; }
+
+function editCardHtml(e, anim) {
+  const c = e.c;
+  const d = S.edit;
+  const owners = S.tree.owners || [];
+  const targetOwner = ownerByName(d.owner);
+  const acutSrc = d.portraitPreview || (d.portraitDelete ? null : (c.portraitViewUrl || c.portraitUrl));
+  const hasPortrait = !!acutSrc;
+
+  const sel = (field, opts, value) => `<select class="cm-in" data-f="${field}">${
+    opts.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(value) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+
+  const importOptions = S.entries.filter(x => x.c.id !== c.id)
+    .map(x => `<option value="${x.c.id}">${esc(x.owner.name)} - ${esc(x.c.name)}</option>`).join('');
+
+  return `
+    <article class="cm-card cm-panel ${anim}">
+      <div class="cm-card-actions">
+        <button type="button" class="cm-card-btn" data-act="cancel-edit">취소</button>
+        <button type="button" class="cm-card-btn primary" data-act="save-edit" aria-pressed="true">저장</button>
+      </div>
+      <div class="cm-cover" style="${esc(coverStyle(c))}"></div>
+      <div class="cm-card-body">
+        <div class="cm-head">
+          <div class="cm-acut">
+            ${hasPortrait ? `<img src="${esc(acutSrc)}" alt="">` : initialHtml({ ...c, name: d.name, gender: d.gender })}
+            <div class="cm-acut-tools">
+              <label>A컷 바꾸기<input type="file" data-f="portrait" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label>
+              ${hasPortrait ? '<button type="button" data-act="portrait-del">지우기</button>' : ''}
+            </div>
+          </div>
+          <div class="cm-title">
+            <div class="cm-row">
+              ${sel('gender', [[0, '남성'], [1, '여성']], d.gender)}
+              ${sel('isCouple', [[0, '솔로'], [1, '커플']], d.isCouple)}
+            </div>
+            <input class="cm-in name" data-f="name" value="${esc(d.name)}" placeholder="캐릭터 이름" aria-label="이름">
+            <div class="cm-row">
+              <span class="cm-row-label">소속</span>
+              ${sel('owner', owners.map(o => [o.name, o.name]), d.owner)}
+              ${sel('group', (targetOwner?.subgroups || []).map(s => [s.label, s.label]), d.group)}
+            </div>
+            <input class="cm-in small" data-f="note" value="${esc(d.note)}" placeholder="짧은 메모 (선택)" aria-label="메모">
+          </div>
+        </div>
+        <p class="cm-edit-help">비워 둔 칸은 보기 화면에 안 나와. 다 고치면 위의 "저장"으로 끝.</p>
+        ${INFO_LABELS.map(it => `
+          <div class="cm-field">
+            <h3>${esc(it.label)}</h3>
+            <textarea class="cm-in" data-f="info" data-key="${it.key}" placeholder="${esc(it.ph)}" rows="2">${esc(d.info[it.key])}</textarea>
+          </div>`).join('')}
+        ${d.sections.map((s, i) => `
+          <div class="cm-field">
+            <div class="cm-sec-edit-head">
+              <input class="cm-in small" data-f="sec-title" data-i="${i}" value="${esc(s.title)}" placeholder="항목 이름">
+              <button type="button" class="cm-x" data-act="sec-del" data-i="${i}" aria-label="이 항목 지우기">×</button>
+            </div>
+            <textarea class="cm-in" data-f="sec-content" data-i="${i}" placeholder="내용" rows="3">${esc(s.content)}</textarea>
+          </div>`).join('')}
+        <div class="cm-edit-tools">
+          <button type="button" class="cm-dashed-btn" data-act="sec-add">+ 내용 추가하기</button>
+          <button type="button" class="cm-dashed-btn" data-act="import-toggle" aria-expanded="${d.importOpen}">양식 가져오기</button>
+        </div>
+        ${d.importOpen ? `<div class="cm-row">
+          <select class="cm-in" id="importSelect"><option value="">캐릭터 선택</option>${importOptions}</select>
+          <button type="button" class="cm-card-btn" data-act="import-go">가져오기</button>
+        </div>` : ''}
+        <button type="button" class="cm-delete-char" data-act="delete-this">캐릭터 삭제</button>
+      </div>
+    </article>`;
+}
+
+// 입력 칸 값 → 초안
+function onCardInput(ev) {
+  const el = ev.target;
+  if (!S.edit || !el.dataset || !el.dataset.f) return;
+  const d = S.edit;
+  switch (el.dataset.f) {
+    case 'name': d.name = el.value; break;
+    case 'note': d.note = el.value; break;
+    case 'info': d.info[el.dataset.key] = el.value; break;
+    case 'sec-title': d.sections[Number(el.dataset.i)].title = el.value; break;
+    case 'sec-content': d.sections[Number(el.dataset.i)].content = el.value; break;
+    default: return;
+  }
+  markDirty();
+}
+
+function onCardChange(ev) {
+  const el = ev.target;
+  if (!S.edit || !el.dataset || !el.dataset.f) return;
+  const d = S.edit;
+  switch (el.dataset.f) {
+    case 'gender': d.gender = Number(el.value); markDirty(); renderCard(); break;
+    case 'isCouple': d.isCouple = Number(el.value); markDirty(); break;
+    case 'owner': {
+      d.owner = el.value;
+      d.group = ownerByName(d.owner)?.subgroups[0]?.label || '';
+      markDirty();
+      renderCard();
+      break;
+    }
+    case 'group': d.group = el.value; markDirty(); break;
+    case 'portrait': {
+      const file = el.files && el.files[0];
+      if (!file) return;
+      if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) { showToast('png·jpg·webp·gif만 올릴 수 있어요'); return; }
+      if (file.size > 15 * 1024 * 1024) { showToast('15MB까지만 올릴 수 있어요'); return; }
+      if (d.portraitPreview) URL.revokeObjectURL(d.portraitPreview);
+      d.portraitFile = file;
+      d.portraitPreview = URL.createObjectURL(file);
+      d.portraitDelete = false;
+      markDirty();
+      renderCard();
+      break;
+    }
+  }
+}
+
+async function onCardClick(ev) {
   const btn = ev.target.closest('button');
   if (!btn || btn.disabled) return;
-  if (btn.dataset.act === 'copy') copyCharacter();
+  const d = S.edit;
+  switch (btn.dataset.act) {
+    case 'copy': return copyCharacter();
+    case 'edit': return startEdit();
+    case 'cancel-edit': return cancelEdit();
+    case 'save-edit': return saveEdit();
+    case 'delete-this': return deleteCharacter(S.sel);
+    case 'portrait-del':
+      if (d.portraitPreview) URL.revokeObjectURL(d.portraitPreview);
+      d.portraitFile = null;
+      d.portraitPreview = null;
+      d.portraitDelete = !!S.byId.get(d.id)?.c.portraitUrl;
+      markDirty();
+      return renderCard();
+    case 'sec-add':
+      d.sections.push({ title: '', content: '' });
+      markDirty();
+      renderCard();
+      document.querySelector(`#cardCol [data-f="sec-title"][data-i="${d.sections.length - 1}"]`)?.focus();
+      return;
+    case 'sec-del':
+      d.sections.splice(Number(btn.dataset.i), 1);
+      markDirty();
+      return renderCard();
+    case 'import-toggle':
+      d.importOpen = !d.importOpen;
+      return renderCard();
+    case 'import-go': return importFormat();
+  }
+}
+
+// 다른 캐릭터의 항목 이름만 빈 칸으로 가져온다(예전 상세 편집의 "양식 가져오기"와 같음).
+function importFormat() {
+  const d = S.edit;
+  const id = Number(document.getElementById('importSelect')?.value);
+  const src = id && S.byId.get(id);
+  if (!src) { showToast('캐릭터를 선택해주세요'); return; }
+  const have = new Set(d.sections.map(s => s.title.trim()));
+  let added = 0;
+  for (const s of (src.c.customSections || [])) {
+    const t = (s.title || '').trim();
+    if (!t || have.has(t)) continue;
+    d.sections.push({ title: t, content: '' });
+    have.add(t);
+    added++;
+  }
+  d.importOpen = false;
+  if (added) markDirty();
+  renderCard();
+  showToast(added ? `${added}개 항목을 가져왔어요` : '추가할 항목이 없어요');
+}
+
+async function cancelEdit() {
+  if (S.dirty && !(await customConfirm('고친 내용을 버릴까요?'))) return;
+  endEdit();
+  renderCard();
+}
+
+// 저장. 성공하면 true.
+async function saveEdit() {
+  const d = S.edit;
+  if (!d || S.busy) return false;
+  const e = S.byId.get(d.id);
+  if (!e) { endEdit(); renderCard(); return false; }
+
+  const name = d.name.trim();
+  if (!name) { showToast('이름을 입력해주세요'); return false; }
+  const targetOwner = ownerByName(d.owner);
+  const targetSub = targetOwner?.subgroups.find(s => s.label === d.group);
+  if (!targetSub) { showToast('소속 그룹을 골라주세요'); return false; }
+  if (targetSub.characters.some(x => x.id !== d.id && x.name === name)) {
+    showToast('같은 그룹에 같은 이름이 이미 있어요');
+    return false;
+  }
+
+  const info = Object.fromEntries(INFO_LABELS.map(it => [it.key, (d.info[it.key] || '').trim()]));
+  const customSections = d.sections
+    .map(s => ({ title: s.title.trim(), content: s.content.trim() }))
+    .filter(s => s.title || s.content);
+  const moving = d.owner !== e.owner.name || d.group !== e.sub.label;
+
+  S.busy = true;
+  setCardBusy(true);
+  try {
+    let tree;
+    if (moving) {
+      // 소속이 바뀌면 PUT /api/characters/:id로는 표현할 수 없어서(subgroup_id를 못 바꿈)
+      // 트리 전체를 저장한다. 같은 캐릭터 객체를 옮기므로 id·그림이 그대로 유지된다.
+      const next = structuredClone(S.tree);
+      const found = findInTree(next, d.id);
+      if (!found) throw new Error('not_found');
+      Object.assign(found.char, { name, gender: d.gender, isCouple: d.isCouple, note: d.note.trim(), info, customSections });
+      found.sub.characters.splice(found.index, 1);
+      const to = next.owners.find(o => o.name === d.owner).subgroups.find(s => s.label === d.group);
+      to.characters.push(found.char);
+      tree = await API.saveCharacterTree(next);
+    } else {
+      tree = await API.updateCharacter(d.id, { name, gender: d.gender, isCouple: d.isCouple, note: d.note.trim(), info, customSections });
+    }
+
+    // A컷은 글 내용을 저장한 뒤 따로 올린다/지운다.
+    let portraitFailed = false;
+    try {
+      if (d.portraitFile) await API.uploadCharacterPortrait(d.id, d.portraitFile);
+      else if (d.portraitDelete) await API.deleteCharacterPortrait(d.id);
+      if (d.portraitFile || d.portraitDelete) tree = await API.getCharacters();
+    } catch (err) {
+      console.error(err);
+      portraitFailed = true;
+    }
+
+    endEdit();
+    // 소속을 옮겼으면 옮긴 곳이 보이도록 오너·그룹도 따라간다.
+    if (moving && S.owner !== 'all') { S.owner = d.owner; S.group = S.group === 'all' ? 'all' : d.group; }
+    applyTree(tree);
+    showToast(portraitFailed ? '설정은 저장했지만 A컷 저장에 실패했어요' : '저장했어요');
+    setSyncStatus(true);
+    return true;
+  } catch (err) {
+    console.error(err);
+    showToast('저장 실패. 다시 시도해주세요.');
+    setSyncStatus(false);
+    setCardBusy(false);
+    return false;
+  } finally {
+    S.busy = false;
+  }
+}
+
+function setCardBusy(on) {
+  const btn = document.querySelector('#cardCol [data-act="save-edit"]');
+  if (btn) { btn.disabled = on; btn.textContent = on ? '저장 중…' : '저장'; }
+}
+
+// 편집 중에 다른 곳으로 가려 할 때. 계속 가도 되면 true.
+async function leaveEdit() {
+  if (!S.edit) return true;
+  if (!S.dirty) { endEdit(); return true; }
+  const choice = await customChoice('저장 안 한 내용이 있어. 저장할까?', [
+    { value: 'keep', label: '계속 편집' },
+    { value: 'discard', label: '버리기' },
+    { value: 'save', label: '저장', primary: true },
+  ]);
+  if (choice === 'save') return saveEdit();
+  if (choice === 'discard') { endEdit(); renderCard(); return true; }
+  return false;
+}
+
+window.addEventListener('beforeunload', (ev) => {
+  if (S.edit && S.dirty) { ev.preventDefault(); ev.returnValue = ''; }
+});
+
+// ── 관리: 트리 저장 ──
+// 관리에서 하는 일(순서·이동·추가·삭제)은 누르는 즉시 PUT /api/characters(전체 교체)로 저장한다.
+// 지금 트리를 복사해 고친 뒤 보내므로, 실패해도 화면의 트리는 그대로다.
+function findInTree(tree, id) {
+  for (const owner of (tree.owners || [])) {
+    for (const sub of (owner.subgroups || [])) {
+      const index = (sub.characters || []).findIndex(c => c.id === id);
+      if (index !== -1) return { owner, sub, index, char: sub.characters[index] };
+    }
+  }
+  return null;
+}
+
+async function saveTree(mutate, { undo = null, done = null } = {}) {
+  if (S.busy) return false;
+  const before = structuredClone(S.tree);
+  const next = structuredClone(S.tree);
+  if (mutate(next) === false) return false;
+  S.busy = true;
+  try {
+    const tree = await API.saveCharacterTree(next);
+    if (done) done(tree);
+    applyTree(tree);
+    setSyncStatus(true);
+    if (undo) showUndo(undo, before);
+    return true;
+  } catch (err) {
+    console.error(err);
+    showToast('저장 실패. 다시 시도해주세요.');
+    setSyncStatus(false);
+    return false;
+  } finally {
+    S.busy = false;
+  }
+}
+
+function moveGroup(ownerName, label, dir) {
+  return saveTree(tree => {
+    const subs = tree.owners.find(o => o.name === ownerName)?.subgroups;
+    const i = subs ? subs.findIndex(s => s.label === label) : -1;
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= subs.length) return false;
+    [subs[i], subs[j]] = [subs[j], subs[i]];
+  });
+}
+
+async function deleteGroup(ownerName, label) {
+  const sub = ownerByName(ownerName)?.subgroups.find(s => s.label === label);
+  if (!sub) return;
+  const n = sub.characters.length;
+  const msg = n
+    ? `'${label}' 그룹을 지울까요? 그룹에 있는 캐릭터 ${n}명도 같이 지워져요.`
+    : `'${label}' 그룹을 지울까요?`;
+  if (!(await customConfirm(msg))) return;
+  if (S.edit && sub.characters.some(c => c.id === S.edit.id)) endEdit();
+  await saveTree(tree => {
+    const subs = tree.owners.find(o => o.name === ownerName)?.subgroups;
+    const i = subs ? subs.findIndex(s => s.label === label) : -1;
+    if (i < 0) return false;
+    subs.splice(i, 1);
+  }, { undo: `'${label}' 그룹을 지웠어` });
+}
+
+async function deleteCharacter(id) {
+  const e = S.byId.get(id);
+  if (!e) return;
+  if (!(await customConfirm(`"${e.c.name}" 캐릭터를 지울까요?`))) return;
+  if (S.edit?.id === id) endEdit();
+  await saveTree(tree => {
+    const found = findInTree(tree, id);
+    if (!found) return false;
+    found.sub.characters.splice(found.index, 1);
+  }, { undo: `${eulReul(e.c.name)} 지웠어` });
+}
+
+// ── 지웠어 · 되돌리기 ──
+// 지우기 직전의 트리를 다시 저장한다. 서버는 지워진 캐릭터를 원래 id 그대로 되살리고,
+// R2에 남아 있는 대표 그림도 다시 연결한다(server/src/routes/characters.js의 replaceTree).
+let _undoTree = null;
+let _undoTimer = null;
+
+function showUndo(text, beforeTree) {
+  _undoTree = beforeTree;
+  document.getElementById('undoText').textContent = text;
+  document.getElementById('undoBar').classList.add('show');
+  clearTimeout(_undoTimer);
+  _undoTimer = setTimeout(hideUndo, UNDO_MS);
+}
+
+function hideUndo() {
+  clearTimeout(_undoTimer);
+  _undoTree = null;
+  document.getElementById('undoBar').classList.remove('show');
+}
+
+async function undoDelete() {
+  const before = _undoTree;
+  hideUndo();
+  if (!before || S.busy) return;
+  S.busy = true;
+  try {
+    applyTree(await API.saveCharacterTree(before));
+    showToast('되돌렸어요');
+  } catch (err) {
+    console.error(err);
+    showToast('되돌리기 실패. 다시 시도해주세요.');
+  } finally {
+    S.busy = false;
+  }
+}
+
+// ── 모달 공통 ──
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function fillOwnerSelect(sel, value) {
+  sel.innerHTML = (S.tree.owners || []).map(o => `<option value="${esc(o.name)}">${esc(o.name)}</option>`).join('');
+  sel.value = value;
+}
+function fillGroupSelect(sel, ownerName, value) {
+  const subs = ownerByName(ownerName)?.subgroups || [];
+  sel.innerHTML = subs.length
+    ? subs.map(s => `<option value="${esc(s.label)}">${esc(s.label)}</option>`).join('')
+    : '<option value="">그룹 없음</option>';
+  if (value != null && subs.some(s => s.label === value)) sel.value = value;
+}
+
+function wireModals() {
+  for (const id of ['quickEditModal', 'addCharModal', 'groupModal']) {
+    const ov = document.getElementById(id);
+    ov.addEventListener('click', (ev) => {
+      if (ev.target === ov || ev.target.closest('[data-close]')) closeModal(id);
+    });
+  }
+  document.getElementById('undoBtn').addEventListener('click', undoDelete);
+
+  document.getElementById('qeOwner').addEventListener('change', (ev) =>
+    fillGroupSelect(document.getElementById('qeGroup'), ev.target.value));
+  document.getElementById('qePrev').addEventListener('click', () => moveQuickEdit(-1));
+  document.getElementById('qeNext').addEventListener('click', () => moveQuickEdit(1));
+  document.getElementById('qeSave').addEventListener('click', saveQuickEdit);
+
+  document.getElementById('acOwner').addEventListener('change', (ev) =>
+    fillGroupSelect(document.getElementById('acGroup'), ev.target.value));
+  document.getElementById('acSave').addEventListener('click', saveAddChar);
+  document.getElementById('acName').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') saveAddChar(); });
+
+  document.getElementById('gmSave').addEventListener('click', saveGroupModal);
+  document.getElementById('gmName').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') saveGroupModal(); });
+}
+
+// ── 빠른 편집 (관리 중 얼굴 칸) ──
+let _qeId = null;
+
+function openQuickEdit(id) {
+  const e = S.byId.get(id);
+  if (!e) return;
+  _qeId = id;
+  document.getElementById('qeName').value = e.c.name;
+  document.getElementById('qeGender').value = e.c.gender === 1 ? 1 : 0;
+  document.getElementById('qeCouple').value = e.c.isCouple === 1 ? 1 : 0;
+  document.getElementById('qeNote').value = e.c.note || '';
+  fillOwnerSelect(document.getElementById('qeOwner'), e.owner.name);
+  fillGroupSelect(document.getElementById('qeGroup'), e.owner.name, e.sub.label);
+  updateQuickEditOrder();
+  openModal('quickEditModal');
+}
+
+function updateQuickEditOrder() {
+  const e = S.byId.get(_qeId);
+  if (!e) return;
+  const list = e.sub.characters;
+  const i = list.findIndex(c => c.id === _qeId);
+  document.getElementById('qePos').textContent = `${e.sub.label} ${i + 1} / ${list.length}`;
+  document.getElementById('qePrev').disabled = i <= 0;
+  document.getElementById('qeNext').disabled = i >= list.length - 1;
+}
+
+// ◀ ▶ 는 누르는 즉시 저장한다(관리 규칙). 이름 등 나머지 칸은 "저장" 버튼으로.
+async function moveQuickEdit(dir) {
+  const id = _qeId;
+  await saveTree(tree => {
+    const found = findInTree(tree, id);
+    if (!found) return false;
+    const j = found.index + dir;
+    if (j < 0 || j >= found.sub.characters.length) return false;
+    const list = found.sub.characters;
+    [list[found.index], list[j]] = [list[j], list[found.index]];
+  });
+  updateQuickEditOrder();
+}
+
+async function saveQuickEdit() {
+  const id = _qeId;
+  const e = S.byId.get(id);
+  if (!e) { closeModal('quickEditModal'); return; }
+  const name = document.getElementById('qeName').value.trim();
+  if (!name) { showToast('이름을 입력해주세요'); return; }
+  const ownerName = document.getElementById('qeOwner').value;
+  const groupLabel = document.getElementById('qeGroup').value;
+  const targetSub = ownerByName(ownerName)?.subgroups.find(s => s.label === groupLabel);
+  if (!targetSub) { showToast('그룹을 골라주세요'); return; }
+  if (targetSub.characters.some(c => c.id !== id && c.name === name)) {
+    showToast('같은 그룹에 같은 이름이 이미 있어요');
+    return;
+  }
+  const gender = Number(document.getElementById('qeGender').value);
+  const isCouple = Number(document.getElementById('qeCouple').value);
+  const note = document.getElementById('qeNote').value.trim();
+  // 카드에서 같은 캐릭터를 편집 중이면 그 초안은 더 이상 맞지 않는다.
+  if (S.edit?.id === id) endEdit();
+  const ok = await saveTree(tree => {
+    const found = findInTree(tree, id);
+    if (!found) return false;
+    Object.assign(found.char, { name, gender, isCouple, note });
+    const to = tree.owners.find(o => o.name === ownerName).subgroups.find(s => s.label === groupLabel);
+    if (to !== found.sub) {
+      found.sub.characters.splice(found.index, 1);
+      to.characters.push(found.char);
+    }
+  });
+  if (ok) { closeModal('quickEditModal'); showToast('저장했어요'); }
+}
+
+// ── + 캐릭터 ──
+function defaultOwnerGroup() {
+  const owner = currentOwner() || (S.tree.owners || [])[0];
+  const group = owner && S.group !== 'all' && owner.subgroups.some(s => s.label === S.group)
+    ? S.group : owner?.subgroups[0]?.label;
+  return { owner: owner?.name, group };
+}
+
+function openAddChar() {
+  const { owner, group } = defaultOwnerGroup();
+  if (!owner) { showToast('오너가 없어요'); return; }
+  document.getElementById('acName').value = '';
+  document.getElementById('acGender').value = 0;
+  document.getElementById('acCouple').value = 0;
+  fillOwnerSelect(document.getElementById('acOwner'), owner);
+  fillGroupSelect(document.getElementById('acGroup'), owner, group);
+  openModal('addCharModal');
+  setTimeout(() => document.getElementById('acName').focus(), 50);
+}
+
+function publicCodeSuffix(c) {
+  return c.publicCode && c.publicCode.length >= 2 ? c.publicCode.slice(-2) : '0';
+}
+
+async function saveAddChar() {
+  const name = document.getElementById('acName').value.trim();
+  const ownerName = document.getElementById('acOwner').value;
+  const groupLabel = document.getElementById('acGroup').value;
+  if (!name) { showToast('이름을 입력해주세요'); return; }
+  const sub = ownerByName(ownerName)?.subgroups.find(s => s.label === groupLabel);
+  if (!sub) { showToast('먼저 그룹을 만들어주세요'); return; }
+  if (sub.characters.some(c => c.name === name)) { showToast('그 그룹에 같은 이름이 이미 있어요'); return; }
+  const gender = Number(document.getElementById('acGender').value);
+  const isCouple = Number(document.getElementById('acCouple').value);
+
+  const ok = await saveTree(tree => {
+    const owner = tree.owners.find(o => o.name === ownerName);
+    const to = owner.subgroups.find(s => s.label === groupLabel);
+    // 캐릭터 코드 = 오너 코드 + 그룹 코드 + 그룹 안 다음 번호 (예전 관리 화면과 같은 규칙)
+    const maxCode = to.characters.reduce((m, c) => Math.max(m, parseInt(publicCodeSuffix(c)) || 0), 0);
+    const charObj = { name, gender, isCouple };
+    if (owner.code && to.code) charObj.publicCode = `${owner.code}${to.code}${String(maxCode + 1).padStart(2, '0')}`;
+    to.characters.push(charObj);
+  }, {
+    // 새 캐릭터를 바로 고른다. 지금 보이는 목록 밖이면 그 그룹으로 이동한다.
+    done: (tree) => {
+      const to = tree.owners.find(o => o.name === ownerName)?.subgroups.find(s => s.label === groupLabel);
+      const added = to?.characters.find(c => c.name === name);
+      if (!added) return;
+      S.sel = added.id;
+      if (S.owner !== 'all' && (S.owner !== ownerName || (S.group !== 'all' && S.group !== groupLabel))) {
+        S.owner = ownerName;
+        S.group = groupLabel;
+      }
+    },
+  });
+  if (ok) { closeModal('addCharModal'); showToast(`${eulReul(name)} 추가했어요`); }
+}
+
+// ── + 그룹 / 그룹 이름 바꾸기 ──
+let _gmRename = null; // { owner, label } 이면 이름 바꾸기, null이면 추가
+
+function openGroupModal(rename) {
+  _gmRename = rename;
+  document.getElementById('gmTitle').textContent = rename ? '그룹 이름 바꾸기' : '그룹 추가';
+  document.getElementById('gmOwnerField').style.display = rename ? 'none' : '';
+  if (!rename) fillOwnerSelect(document.getElementById('gmOwner'), defaultOwnerGroup().owner);
+  document.getElementById('gmName').value = rename ? rename.label : '';
+  openModal('groupModal');
+  setTimeout(() => document.getElementById('gmName').select(), 50);
+}
+
+async function saveGroupModal() {
+  const label = document.getElementById('gmName').value.trim();
+  if (!label) { showToast('그룹 이름을 입력해주세요'); return; }
+  const rename = _gmRename;
+  const ownerName = rename ? rename.owner : document.getElementById('gmOwner').value;
+  const owner = ownerByName(ownerName);
+  if (!owner) return;
+  if (rename && label === rename.label) { closeModal('groupModal'); return; }
+  if (owner.subgroups.some(s => s.label === label)) { showToast('같은 이름의 그룹이 이미 있어요'); return; }
+
+  // 편집 초안이 옛 그룹 이름을 들고 있으면 같이 바꿔 둔다.
+  if (rename && S.edit && S.edit.owner === ownerName && S.edit.group === rename.label) S.edit.group = label;
+
+  const ok = await saveTree(tree => {
+    const o = tree.owners.find(x => x.name === ownerName);
+    if (rename) {
+      const sub = o.subgroups.find(s => s.label === rename.label);
+      if (!sub) return false;
+      sub.label = label;
+    } else {
+      const maxCode = o.subgroups.reduce((m, s) => Math.max(m, parseInt(s.code || '0') || 0), 0);
+      o.subgroups.push({ label, code: String(maxCode + 1).padStart(2, '0'), characters: [] });
+    }
+  }, {
+    done: () => {
+      if (rename && S.owner === ownerName && S.group === rename.label) S.group = label;
+    },
+  });
+  if (ok) { closeModal('groupModal'); showToast(rename ? '이름을 바꿨어요' : `'${label}' 그룹을 만들었어요`); }
 }
 
 // ── 전체 복사 ──
