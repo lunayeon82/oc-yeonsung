@@ -561,6 +561,30 @@
   .qe-order span { font-size: 13px; color: var(--text-dim); min-width: 64px; text-align: center; }
   .modal .modal-hint { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
 
+  /* 조합 멤버 고르기: 오너별로 묶어서 */
+  .cb-picker {
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 0.5rem;
+    background: var(--bg);
+  }
+  .cb-owner { font-size: 0.72rem; font-weight: 700; color: var(--text-dim); margin: 0.5rem 0 0.3rem; }
+  .cb-owner:first-child { margin-top: 0; }
+  .cb-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .cb-chip {
+    min-height: 36px;
+    padding: 0 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    background: var(--surface);
+  }
+  .cb-chip[aria-pressed="true"] { background: #A58FC9; border-color: #A58FC9; color: #fff; }
+  .modal-actions .cb-delete { margin-right: auto; color: #B0455A; }
+
   @media (prefers-reduced-motion: reduce) {
     .cm-undo { transition: none; }
   }
@@ -635,6 +659,29 @@
     <div class="modal-actions">
       <button type="button" class="modal-cancel" data-close>취소</button>
       <button type="button" class="modal-save" id="qeSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 조합 만들기 / 편집 -->
+<div class="modal-overlay" id="comboModal">
+  <div class="modal">
+    <button type="button" class="modal-exit" data-close><img src="assets/modal/exit.png" alt="닫기"></button>
+    <img class="modal-ribbon" src="assets/modal/ribbon.png" alt="">
+    <h3 id="cbTitle">조합 만들기</h3>
+    <div class="modal-field">
+      <label class="modal-label" for="cbName">조합 이름</label>
+      <input class="modal-input" id="cbName" placeholder="예: 02즈" maxlength="40">
+    </div>
+    <div class="modal-field">
+      <span class="modal-label">멤버 <span id="cbCount" style="font-weight:400;color:var(--text-muted);"></span></span>
+      <div id="cbPicker" class="cb-picker"></div>
+      <p class="modal-hint">멤버를 바꿔도 이미 쓴 글의 캐릭터 태그는 그대로예요.</p>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="modal-cancel cb-delete" id="cbDelete">조합 삭제</button>
+      <button type="button" class="modal-cancel" data-close>취소</button>
+      <button type="button" class="modal-save" id="cbSave">저장</button>
     </div>
   </div>
 </div>
@@ -725,7 +772,8 @@ function esc(s) {
 
 // "남다은을" / "에페를" — 마지막 글자 받침으로 을/를을 고른다.
 function eulReul(word) {
-  const ch = String(word || '').trim().slice(-1);
+  // 따옴표로 감싼 이름('하지응애')이면 따옴표 안의 마지막 글자로 판단한다.
+  const ch = String(word || '').trim().replace(/['"’”]+$/, '').slice(-1);
   const code = ch.charCodeAt(0) - 0xAC00;
   if (code < 0 || code > 11171) return `${word}을(를)`;
   return `${word}${code % 28 ? '을' : '를'}`;
@@ -893,7 +941,7 @@ function renderPicker() {
     html += `<div class="cm-groups" role="group" aria-label="조합 고르기">${
       S.combos.map(c => `
         <button type="button" class="cm-group" data-combo="${c.id}" aria-pressed="${S.group === c.id}"><span>${esc(c.name)}</span></button>`).join('')
-    }<button type="button" class="cm-group-add" disabled title="조합 만들기는 준비 중이에요">+ 조합</button></div>`;
+    }<button type="button" class="cm-group-add" data-act="add-combo">+ 조합</button></div>`;
   } else if (S.owner !== 'all') {
     const owner = currentOwner();
     const tabs = [['all', '모두'], ...(owner?.subgroups || []).map(s => [s.label, s.label])];
@@ -903,9 +951,10 @@ function renderPicker() {
     }</div>`;
   }
 
-  // 보기 · 관리 줄. 목록|지도 스위치는 지도가 있는 오너(하지)일 때만. 조합 탭은 관리 대상이 아니다.
+  // 보기 · 관리 줄. 목록|지도 스위치는 지도가 있는 오너(하지)일 때만.
+  // 조합 탭의 "관리"는 조합 순서(◀ ▶)만 다룬다 — 거기서 캐릭터를 지우면 헷갈리므로 얼굴 칸 −는 없다.
   const hasMap = S.owner === '하지';
-  const canManage = S.owner !== 'combo';
+  const canManage = S.owner !== 'combo' || S.combos.length > 1;
   html += `<div class="cm-tools">
     ${hasMap ? `<div class="cm-switch" role="group" aria-label="보는 방식">
       <button type="button" aria-pressed="true">목록</button>
@@ -914,7 +963,7 @@ function renderPicker() {
     ${canManage ? `<button type="button" class="cm-manage" data-act="manage" aria-pressed="${S.manage}">${S.manage ? '관리 끝내기' : '관리'}</button>` : ''}
   </div>`;
 
-  if (S.manage && canManage) {
+  if (S.manage && S.owner !== 'combo') {
     html += `<div class="cm-managebar">
       <div class="cm-managebar-tools">
         <button type="button" class="cm-tool" data-act="add-char">+ 캐릭터</button>
@@ -942,11 +991,26 @@ function renderBlocks() {
   }
 
   if (S.owner === 'combo') {
-    if (!S.combos.length) return '<p class="cm-note">아직 만든 조합이 없어요.</p>';
+    if (!S.combos.length) {
+      return '<p class="cm-note">아직 만든 조합이 없어요.<br>자주 같이 나오는 캐릭터들을 묶어 두면 글 쓸 때 한 번에 태그할 수 있어요.</p>';
+    }
     const combo = S.combos.find(c => c.id === S.group);
+    if (!combo) return '';
+    const ci = S.combos.indexOf(combo);
     const items = comboEntries(combo);
-    if (!items.length) return `<p class="cm-note">이 조합엔 아직 멤버가 없어요.</p>`;
-    return `<div class="cm-block">${renderSection({ title: `${combo.name} 멤버`, items }, true)}</div>`;
+    // 멤버 이름 중 지금 캐릭터 목록에 없는 것(이름이 바뀌었거나 지워진 캐릭터)
+    const missing = combo.members.filter(n => !S.entries.some(e => e.c.name === n));
+    const head = `<div class="cm-sec-head">
+      <p class="cm-sec-title">${esc(combo.name)} 멤버</p>
+      ${S.manage ? `
+        <button type="button" class="cm-mini" data-act="combo-move" data-dir="-1" ${ci === 0 ? 'disabled' : ''} aria-label="조합 앞으로">◀</button>
+        <button type="button" class="cm-mini" data-act="combo-move" data-dir="1" ${ci === S.combos.length - 1 ? 'disabled' : ''} aria-label="조합 뒤로">▶</button>` : ''}
+      <button type="button" class="cm-mini" data-act="edit-combo">편집</button>
+    </div>`;
+    return `<div class="cm-block"><div class="cm-sec">${head}${
+      items.length ? `<div class="cm-faces" role="group" aria-label="${esc(combo.name)} 멤버">${items.map(faceHtml).join('')}</div>`
+        : '<p class="cm-empty-sub">아직 멤버가 없어요</p>'
+    }${missing.length ? `<p class="cm-empty-sub">목록에 없는 이름: ${missing.map(esc).join(', ')}</p>` : ''}</div></div>`;
   }
 
   const owner = currentOwner();
@@ -1023,6 +1087,9 @@ async function onPickerClick(ev) {
     case 'group-up': return moveGroup(d.ownerName, d.sub, -1);
     case 'group-down': return moveGroup(d.ownerName, d.sub, 1);
     case 'del-group': return deleteGroup(d.ownerName, d.sub);
+    case 'add-combo': return openComboModal(null);
+    case 'edit-combo': return openComboModal(S.group);
+    case 'combo-move': return moveCombo(S.group, Number(d.dir));
   }
 }
 
@@ -1607,7 +1674,7 @@ function fillGroupSelect(sel, ownerName, value) {
 }
 
 function wireModals() {
-  for (const id of ['quickEditModal', 'addCharModal', 'groupModal']) {
+  for (const id of ['quickEditModal', 'addCharModal', 'groupModal', 'comboModal']) {
     const ov = document.getElementById(id);
     ov.addEventListener('click', (ev) => {
       if (ev.target === ov || ev.target.closest('[data-close]')) closeModal(id);
@@ -1627,6 +1694,17 @@ function wireModals() {
   document.getElementById('acName').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') saveAddChar(); });
 
   document.getElementById('gmSave').addEventListener('click', saveGroupModal);
+
+  document.getElementById('cbSave').addEventListener('click', saveCombo);
+  document.getElementById('cbDelete').addEventListener('click', deleteCombo);
+  document.getElementById('cbName').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') saveCombo(); });
+  document.getElementById('cbPicker').addEventListener('click', (ev) => {
+    const chip = ev.target.closest('[data-name]');
+    if (!chip) return;
+    const i = _cbPicked.indexOf(chip.dataset.name);
+    if (i >= 0) _cbPicked.splice(i, 1); else _cbPicked.push(chip.dataset.name);
+    renderComboPicker();
+  });
   document.getElementById('gmName').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') saveGroupModal(); });
 }
 
@@ -1804,6 +1882,102 @@ async function saveGroupModal() {
     },
   });
   if (ok) { closeModal('groupModal'); showToast(rename ? '이름을 바꿨어요' : `'${label}' 그룹을 만들었어요`); }
+}
+
+// ── 조합 만들기 · 편집 · 순서 · 삭제 ──
+// 조합 API(/api/combos)와 모달은 예전 목록 화면의 것을 그대로 쓴다. 멤버는 캐릭터 이름으로 저장된다.
+let _cbId = null;
+let _cbPicked = [];
+
+function openComboModal(id) {
+  const combo = id != null ? S.combos.find(c => c.id === id) : null;
+  _cbId = combo ? combo.id : null;
+  _cbPicked = combo ? [...combo.members] : [];
+  document.getElementById('cbTitle').textContent = combo ? '조합 편집' : '조합 만들기';
+  document.getElementById('cbName').value = combo ? combo.name : '';
+  document.getElementById('cbDelete').style.display = combo ? '' : 'none';
+  renderComboPicker();
+  openModal('comboModal');
+  setTimeout(() => document.getElementById('cbName').focus(), 50);
+}
+
+function renderComboPicker() {
+  document.getElementById('cbCount').textContent = `(${_cbPicked.length}명)`;
+  const known = new Set(S.entries.map(e => e.c.name));
+  // 지금 목록에 없는 멤버 이름도 보여 줘서 뺄 수 있게 한다.
+  const missing = _cbPicked.filter(n => !known.has(n));
+  const chip = (n) => `<button type="button" class="cb-chip" data-name="${esc(n)}" aria-pressed="${_cbPicked.includes(n)}">${esc(n)}</button>`;
+  document.getElementById('cbPicker').innerHTML = (S.tree.owners || []).map(owner => {
+    const names = [];
+    for (const sub of owner.subgroups) for (const c of sub.characters) if (!names.includes(c.name)) names.push(c.name);
+    return names.length ? `<p class="cb-owner">${esc(owner.name)}</p><div class="cb-chips">${names.map(chip).join('')}</div>` : '';
+  }).join('') + (missing.length ? `<p class="cb-owner">목록에 없는 이름</p><div class="cb-chips">${missing.map(chip).join('')}</div>` : '');
+}
+
+async function reloadCombos(selectId) {
+  S.combos = (await API.listCombos()).items || [];
+  if (S.owner === 'combo') {
+    S.group = selectId != null && S.combos.some(c => c.id === selectId) ? selectId : (S.combos[0]?.id ?? null);
+  }
+  const prevSel = S.sel;
+  ensureSelection();
+  renderPicker();
+  renderCard(S.sel !== prevSel);
+  syncUrl();
+}
+
+async function saveCombo() {
+  const name = document.getElementById('cbName').value.trim();
+  if (!name) { showToast('조합 이름을 입력해주세요'); return; }
+  if (S.busy) return;
+  S.busy = true;
+  try {
+    const saved = _cbId != null
+      ? await API.updateCombo(_cbId, { name, members: _cbPicked })
+      : await API.createCombo({ name, members: _cbPicked });
+    closeModal('comboModal');
+    // 만든·고친 조합을 바로 보여 준다(조합 모달은 조합 탭에서만 열린다).
+    await reloadCombos(saved.id);
+    showToast('저장했어요');
+  } catch (err) {
+    console.error(err);
+    showToast(err.status === 409 ? '같은 이름의 조합이 이미 있어요' : '저장 실패. 다시 시도해주세요.');
+  } finally {
+    S.busy = false;
+  }
+}
+
+async function deleteCombo() {
+  const combo = S.combos.find(c => c.id === _cbId);
+  if (!combo) return;
+  if (!(await customConfirm(`조합 ${eulReul(`'${combo.name}'`)} 지울까요?\n이미 쓴 글의 캐릭터 태그는 그대로 남아요.`))) return;
+  try {
+    await API.deleteCombo(combo.id);
+    closeModal('comboModal');
+    await reloadCombos(null);
+    showToast('조합을 지웠어요');
+  } catch (err) {
+    console.error(err);
+    showToast('삭제 실패. 다시 시도해주세요.');
+  }
+}
+
+async function moveCombo(id, dir) {
+  const i = S.combos.findIndex(c => c.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= S.combos.length || S.busy) return;
+  const order = S.combos.map(c => c.id);
+  [order[i], order[j]] = [order[j], order[i]];
+  S.busy = true;
+  try {
+    await API.reorderCombos(order);
+    await reloadCombos(id);
+  } catch (err) {
+    console.error(err);
+    showToast('순서 저장 실패');
+  } finally {
+    S.busy = false;
+  }
 }
 
 // ── 전체 복사 ──
