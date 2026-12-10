@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>OWIN · NIMO 주민 지도</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+body{margin:0;font-family:'Noto Sans KR',sans-serif;background:#F8F4EC}
+a{color:inherit}a:hover{color:#A8437E}
+button{font:inherit;cursor:pointer}
+.i-c{background-image:url(/_blob/d73d12e3593ca5b8bd2aed9cae088d50)}
+.i-n{background-image:url(/_blob/d70a52a345b4d08f4c73856a29d5b316)}
+.i-e{background-image:url(/_blob/b0b7ba948644ab5344a3fc398e24ce3f)}
+.i-s{background-image:url(/_blob/c720f9f90c0d025292749e4ca65a30db)}
+.i-w{background-image:url(/_blob/c4f7503adc84dab43ba534ce43aacce1)}
+.i-L{background-image:url(/_blob/57726c86c4296812ff8000058684b4df)}
+.i-W{background-image:url(/_blob/27456ffc97f7c20b3003db14c3a331a1)}
+.i-B{background-image:url(/_blob/bb497326283d4e2aa0c6867580cc9d49)}
+.i-N{background-image:url(/_blob/3f9336317bddeec52d401fbe42d58042)}
+.i-H{background-image:url(/_blob/d29ad31fe2318d91681985454225fc61)}
+.i-T{background-image:url(/_blob/fdc2f0937b030d57901591d169d9cb09)}
+.i-K{background-image:url(/_blob/559f8115b0751aab6fbbe651fe56e9c9)}
+.i-C{background-image:url(/_blob/83c5f9f837bb92239ad4f645e8db00d8)}
+.f-b{background:#CFC8EE}.f-o{background:#F0D9B5}.f-t{background:#EBCDBD}.f-v{background:#E4EEF2}.f-sea{background:transparent}
+.sea{background-color:#A9DDD2;background-image:radial-gradient(circle at 50% 130%,transparent 10px,rgba(255,255,255,.45) 11px,transparent 12px);background-size:44px 22px}
+.lw{position:absolute;transition:all .55s cubic-bezier(.2,.7,.2,1)}
+.land{position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;overflow:hidden;border:3px solid #FFFBF0;box-shadow:0 0 0 5px rgba(255,255,255,.35),0 9px 0 rgba(50,90,120,.2)}
+.lab{margin:0;font-size:12px;letter-spacing:.2em;font-weight:700;color:#6B7087}
+@media (max-width:640px){.minor{display:none}}
+.img{position:absolute;inset:-8%;background-size:cover;background-position:center;animation:kb 22s ease-in-out infinite alternate}
+.up{animation:up .9s cubic-bezier(.2,.7,.2,1) both}
+.bob{animation:bob 3.2s ease-in-out infinite}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.14) translate(2%,-2%)}}
+@keyframes up{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes fall{from{top:-6%;transform:translateX(0) rotate(0)}to{top:106%;transform:translateX(40px) rotate(320deg)}}
+.sea{container-type:inline-size}
+.more{display:none}
+@container (max-width:640px){.pins{gap:0!important;padding-left:20px}.pin{margin-left:-20px}.pin.lead{order:-1}}
+@container (max-width:400px){.pins{padding-left:0}.pin{margin-left:0}.pin.rest{display:none}.more{display:inline-flex;margin-left:-6px}}
+@media (max-width:480px){.ribbon{font-size:17px!important;padding:5px 30px 6px!important}}
+@keyframes cardA{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes cardB{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="color: #4A3F5C; overflow: hidden; min-height: 100vh; background: linear-gradient(180deg, #F8F4EC 0%, #F1E6EE 38%, #C9BCDF 100%)">
+<main style="max-width: 1320px; margin: 0 auto; padding: 40px 24px 64px; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section aria-label="주민 고르기" style="flex: 1 1 220px; max-width: 100%; min-width: 0; box-sizing: border-box; padding: 18px 16px 20px; border-radius: 30px; background: #FBF7EF; border: 3px solid #FFFFFF; box-shadow: 0 10px 0 rgba(120,100,160,.18); display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; align-self: center; padding: 6px 26px; border-radius: 20px; font-family: 'Jua', sans-serif; font-size: 22px; color: #FFFFFF; background: #A58FC9; box-shadow: 0 4px 0 #8C76B3">주민</p>
+<div role="group" aria-label="모임 고르기" style="display: flex; justify-content: center; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<button type="button" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="min-width: 58px; min-height: 44px; padding: 0 14px; border-radius: 22px; font-family: 'Jua', sans-serif; font-size: 17px; transition: all .25s; {{t.style}}">{{t.label}}</button>
+</sc-for>
+</div>
+<div role="group" aria-label="주민 목록" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px">
+<sc-for list="{{roster}}" as="p" hint-placeholder-count="5">
+<button type="button" onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border-radius: 20px 20px 14px 14px; font-family: 'Jua', sans-serif; font-size: 15px; color: #4A3F5C; transition: all .25s; {{p.style}}"><span aria-hidden="true" style="position: relative; width: 50px; height: 50px; border-radius: 50%; border: 3px solid #FFFFFF; box-shadow: 0 3px 0 rgba(120,100,160,.25); background: {{p.hair}}"><span style="position: absolute; right: -4px; bottom: -4px; width: 15px; height: 15px; border-radius: 50%; border: 2px solid #FFFFFF; background: {{p.eye}}"></span></span>{{p.name}}</button>
+</sc-for>
+</div>
+</section>
+<section aria-label="지도" style="flex: 3 1 440px; min-width: 0; position: relative; padding-top: 22px">
+<p class="ribbon" style="position: absolute; z-index: 9; left: 50%; top: 0; transform: translateX(-50%); margin: 0; white-space: nowrap; padding: 8px 44px 10px; font-family: 'Jua', sans-serif; font-size: 24px; color: #6B5320; background: #F7D866; box-shadow: 0 5px 0 #D9B640; clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%, 16px 50%)">하지네</p>
+<div class="sea" style="position: relative; aspect-ratio: {{mapAspect}}; border-radius: 32px; overflow: hidden; border: 4px solid #FFFFFF; box-shadow: 0 10px 0 rgba(120,100,160,.2)">
+<sc-for list="{{lands}}" as="l" hint-placeholder-count="5">
+<div aria-hidden="true" class="lw" style="{{l.wrap}}">
+<div class="land" style="{{l.style}}">
+<div class="img {{l.img}}" style="transition: opacity .6s; opacity: {{l.photo}}; {{l.imgStyle}}"></div>
+<div class="img {{l.img2}}" style="transition: opacity .6s; {{l.img2Style}}"></div>
+</div>
+</div>
+</sc-for>
+<sc-for list="{{minor}}" as="m" hint-placeholder-count="0">
+<p class="minor" style="position: absolute; margin: 0; transform: translate(-50%, -50%); font-family: 'Jua', sans-serif; font-size: 12px; letter-spacing: .08em; color: #3A4460; {{m.style}}">{{m.name}}</p>
+</sc-for>
+<sc-for list="{{groups}}" as="t" hint-placeholder-count="5">
+<div style="position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 6px; {{t.style}}">
+<button type="button" onClick="{{t.toggle}}" aria-expanded="{{t.open}}" aria-label="{{t.aria}}" style="margin: 0; white-space: nowrap; padding: 4px 12px; border: 0; border-radius: 12px; font-family: 'Jua', sans-serif; font-size: 14px; line-height: 1.3; color: #4A3F5C; transition: all .3s; {{t.chip}}">{{t.label}}</button>
+<div class="pins" style="display: flex; align-items: center; gap: 5px">
+<sc-for list="{{t.people}}" as="p" hint-placeholder-count="2">
+<button type="button" class="bob pin {{p.cls}}" onClick="{{p.pick}}" aria-label="{{p.aria}}" title="{{p.name}}" style="position: relative; flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 3px solid #FFFFFF; background: {{p.hair}}; transition: box-shadow .3s; animation-delay: {{p.delay}}; {{p.style}}"><span aria-hidden="true" style="position: absolute; right: -3px; bottom: -3px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #FFFFFF; background: {{p.eye}}"></span></button>
+</sc-for>
+<sc-for list="{{t.more}}" as="m" hint-placeholder-count="0">
+<button type="button" class="more" onClick="{{t.toggle}}" aria-label="{{t.aria}}" style="position: relative; z-index: 10; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 7px; border-radius: 15px; border: 2px solid #FFFFFF; background: #4A3F5C; color: #FFFFFF; font-family: 'Jua', sans-serif; font-size: 13px">{{m}}</button>
+</sc-for>
+</div>
+<sc-for list="{{t.pop}}" as="b" hint-placeholder-count="0">
+<div role="group" aria-label="{{t.label}} 주민" style="position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 8px; padding: 10px 12px; border-radius: 20px; background: #FBF7EF; border: 3px solid #FFFFFF; box-shadow: 0 6px 0 rgba(120,100,160,.25); display: flex; gap: 8px">
+<sc-for list="{{b.people}}" as="q" hint-placeholder-count="3">
+<button type="button" onClick="{{q.pick}}" aria-pressed="{{q.on}}" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 52px; padding: 4px 2px; border: 0; background: none; font-family: 'Jua', sans-serif; font-size: 12px; color: #4A3F5C; white-space: nowrap"><span aria-hidden="true" style="width: 44px; height: 44px; border-radius: 50%; border: 3px solid #FFFFFF; background: {{q.hair}}; {{q.ring}}"></span>{{q.name}}</button>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</sc-for>
+<div aria-hidden="true" style="position: absolute; inset: 0; pointer-events: none">
+<sc-for list="{{flakes}}" as="f" hint-placeholder-count="0">
+<span style="position: absolute; top: -6%; {{f.style}}"></span>
+</sc-for>
+</div>
+</div>
+</section>
+<section aria-label="주민 소개" aria-live="polite" style="flex: 2 1 320px; min-width: 0">
+<article style="background: #FBF7EF; border-radius: 32px; overflow: hidden; border: 3px solid #FFFFFF; box-shadow: 0 10px 0 rgba(120,100,160,.18); animation: {{cardAnim}} .55s cubic-bezier(.2,.7,.2,1) both">
+<div role="img" aria-label="{{sel.alt1}}" style="aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; transition: background .5s; background: {{sel.tint}}">
+<p style="margin: 0; padding: 6px 14px; border-radius: 14px; border: 1px dashed {{sel.acc}}; font-size: 13px; color: {{sel.acc}}">그림 1 자리</p>
+</div>
+<div style="padding: 0 28px 32px; display: flex; flex-direction: column; gap: 14px">
+<div role="img" aria-label="{{sel.alt}}" style="position: relative; width: 104px; height: 104px; margin-top: -52px; border-radius: 32px; border: 5px solid #FFFFFF; box-shadow: 0 5px 0 rgba(120,100,160,.25); background: {{sel.hair}}"><span style="position: absolute; right: -8px; bottom: -8px; width: 34px; height: 34px; border-radius: 50%; border: 4px solid #FFFFFF; background: {{sel.eye}}"></span></div>
+<p style="margin: 0; font-size: 12px; letter-spacing: .12em; font-weight: 500; color: {{sel.acc}}">{{sel.meta}}</p>
+<h2 style="margin: 0; font-family: 'Jua', sans-serif; font-weight: 400; font-size: 40px; line-height: 1.15">{{sel.name}}</h2>
+<p style="margin: 0; font-size: 15px; font-weight: 500">{{sel.role}}</p>
+<p style="margin: 0; font-size: 16px; line-height: 1.8">{{sel.line}}</p>
+<ul style="margin: 0; padding: 16px 0 0; list-style: none; border-top: 1px solid rgba(43,51,80,.14); display: flex; flex-direction: column; gap: 10px; font-size: 14.5px; line-height: 1.6">
+<sc-for list="{{sel.rels}}" as="x" hint-placeholder-count="2">
+<li><strong style="font-weight: 700; color: {{sel.acc}}">{{x.who}}</strong> {{x.what}}</li>
+</sc-for>
+</ul>
+</div>
+</article>
+</section>
+</main>
+<footer style="max-width: 1240px; margin: 0 auto; padding: 0 24px 56px; box-sizing: border-box; font-size: 13px; line-height: 1.8; color: #5B4F70">
+<p style="margin: 0">카드의 큰 칸과 작은 칸에 캐릭터 그림이 하나씩 들어간다. 지금은 머리색과 눈동자 색으로 채워둔 자리.</p>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { g: 'baby', sel: 'daeun', flip: false, open: '' }; }
+renderVals() {
+var self = this, st = this.state || { g: 'baby', sel: 'daeun', flip: false, open: '' };
+var K = '#1C1C1E';
+var two = function (a, b) { return 'linear-gradient(180deg,' + a + ' 0 40%,' + b + ' 40% 100%)'; };
+var R = {
+c: { img: 'i-c', tint: '#FBE6EE', acc: '#A8437E', place: '중앙 · 오윈 구역', label: '중앙 · 오윈', blurb: '무지개가 걸리는 환절기의 중심지. 활발하고 생기 있는 곳.', fl: ['#F7B6C8', 10, 7] },
+n: { img: 'i-n', tint: '#E6E1F8', acc: '#5546C0', place: '북쪽 · 버티 구역', label: '북 · 버티', blurb: '고요하고 차분한 겨울의 땅. 각자 알아서, 어떻게든 잘 사는 분위기.', fl: ['#FFFFFF', 7, 7] },
+e: { img: 'i-e', tint: '#FFE3D0', acc: '#B03C17', place: '동쪽 · 블라이스 구역', label: '동 · 블라이스', blurb: '열정적이고 성실한 가을의 땅. 서로의 능력을 믿고 맡은 일을 한다.', fl: ['#F0702E', 11, 8] },
+s: { img: 'i-s', tint: '#DBF1EA', acc: '#1458B8', place: '남쪽 · 루세르 구역', label: '남 · 루세르', blurb: '자유롭고 느긋한 여름의 땅. 다 같이 여유를 즐기며 적당히 산다.', fl: ['#6FB7F5', 6, 8] },
+w: { img: 'i-w', tint: '#EEF4CC', acc: '#4A7010', place: '서쪽 · 다누 구역', label: '서 · 다누', blurb: '긍정적이고 다정한 봄의 땅. 나에게는 혹독해도 남에게는 다정하게.', fl: ['#F4F08A', 9, 6] },
+L: { img: 'i-L', tint: '#E3ECD6', acc: '#4E6B2A', place: '린드홀 · 동보레아', label: '린드홀', blurb: '권위 있는 대학이 모인 학문의 나라. 좁은 땅에 오밀조밀 들어찬 도시.', fl: null },
+W: { img: 'i-W', tint: '#E1E5F5', acc: '#4450A0', place: '웨스트런드 · 서오리엔사', label: '웨스트런드', blurb: '신대륙 개척으로 커진 대국. 실용적이고 스케일이 큰 곳.', fl: null }
+};
+var P = [
+['daeun', 'baby', 'w', '남다은', '160cm · ENFP', '중등 6학년', '#6E8B5A', '#B89B1E', '탁한 초록 숏컷, 어두운 노란 눈', '뭐든 이야기로 바꿔버리는 분위기메이커. 걱정도 하다 보면 어느새 딴 데 가 있다. 먹을 때만 조용해진다.', [['무연', '같은 학교 동갑 친구'], ['시연', '친구. 셋 중 분위기를 끌고 가는 쪽']]],
+['jaei', 'baby', 'n', '채재이', '167cm · 18살', '중등 5학년', '#F6E4EC', '#C2337A', '분홍이 섞인 하얀 머리, 짙은 분홍 눈', '말은 짧고 결론이 먼저 온다. 조용하고 공부 잘하는 모범생인데, 주말 데이트를 두고는 유치한 고집을 부린다.', [['무연', '연인. 한 학년 위']]],
+['muyeon', 'baby', 'w', '서무연', '159cm · INFP · 19살', '중등 6학년', '#F1F1EE', '#141414', '어깨 아래까지 오는 하얀 웨이브 머리, 검은 눈', '자기 자리를 확인하기 전에 남에게 자리부터 내어주는 사람. 거절을 못 하고, 생각이 자꾸 옆으로 흐른다. 혼자 쇼핑하고 카페 가는 걸 좋아한다.', [['재이', '연인'], ['시연 · 다은', '친구 셋. 듣고 있는 쪽']]],
+['siyeon', 'baby', 'e', '함시연', '169cm · ENFJ · 18살', '중등 5학년 · 신인 배우', '#D81F2A', '#141414', '끝이 강하게 말리는 새빨간 긴 머리, 검은 눈, 구릿빛 피부', '나이보다 성숙한 인상. 친구들 사이에선 웃으면서 말리는 쪽이고, 요즘은 눈치를 많이 본다.', [['무연 · 다은', '친구 셋'], ['시현 · 시한', '오빠들'], ['이린 · 준', '일로 엮인 배우 선배들']]],
+['irin', 'baby', 'n', '혜이린', '169cm · ESTP · 24살', '배우 · 아역 데뷔 12년차', '#A6D94A', '#4B2A7A', '연두색 직모에 일자 앞머리, 짙은 보라색 눈', '웬만한 일은 다음 날이면 안 남는데, 연기만은 직접 고르고 쌓았다. 부드러운데 은근 벽 같다는 소문이 도는 사람.', [['준', '나이는 12살 차, 연차는 동기'], ['시연', '배우 후배. 준과 시연을 이어준 사람']]],
+['jun', 'adult', 's', '공준', '180cm · ISFJ · 36살', '배우 · 12년차', '#6B4A32', '#2F6FD0', '자연 곱슬 갈색 머리, 파란 눈', '대학 졸업 후 전향해 잘 된 배우. 모두에게 같은 온도, 같은 거리. 하십시오체가 기본이고, 고양이 우니 사진은 자주 올린다.', [['이린', '연차 동기. 가까운 사이'], ['시연', '이린을 통해 알게 된 후배'], ['공훈 · 우니', '동생과 본가 고양이. 반말이 열리는 유일한 상대']]],
+['dan', 'adult', 'w', '백단', '180cm · ENFP · 33살', '친위대', '#D9C050', '#D9A520', '탁한 노란색 머리, 금색 눈', '현재에만 사는 사람. 좋으면 좋다고 바로 말한다. 일할 때는 의외로 과묵하고 정확하다.', [['세림', '아내. 17살에 만나 결혼 9년차'], ['시현', '동갑, 옛 기숙사 룸메이트'], ['시한', '친구']]],
+['serim', 'adult', 'w', '유세림', '165cm · ISTJ · 33살', '친위대', '#5A6478', '#8A8F98', '탁한 남회색 긴 생머리, 회색 눈, 나뭇잎 머리핀', '스스로 골라 든 무게를 내려놓지 않는 사람. 감정은 말 대신 행동으로 나온다. 같은 템포로 치는 장난은 못 알아듣는 사람이 많다.', [['단', '남편. 청혼은 세림이 했다'], ['시현', '동갑. 지금은 상사처럼 대한다']]],
+['sihan', 'adult', 's', '함시한', '175cm · ESFP · 33살', '행정직 공무원', '#9FE3CF', '#6B4A2E', '길게 길러 낮게 묶은 민트 머리, 갈색 눈', '흥미로 굴러가는 사람. 선택이 빠르고 매번 진심이다. 칼퇴하는 공무원.', [['시현', '일란성 쌍둥이 동생'], ['시연', '여동생'], ['단', '친구']]],
+['sihyeon', 'adult', 'c', '함시현', '173cm · ISFP · 33살', '수명자(최고 지도자) · 대표부 상주', two('#9FE3CF', K), '#6B4A2E', '민트에서 검정으로 염색한 머리, 갈색 눈, 왼쪽 눈 밑 점', '조용히 해요체를 쓰고 갈등을 만들지 않는다. 사람을 잘 읽는데, 흥미가 있으면 보고 없으면 놓는다. 외출은 일 년에 한 번 나올까 말까.', [['시한', '일란성 쌍둥이 형'], ['시연', '여동생'], ['단 · 세림', '동갑인 친위대']]],
+['epe', 'game', 'W', '에페', '163cm · ESFJ · 뱀파이어', '32살 · 기획팀 · 카르디아 출신', '#B9A3E0', '#7A1420', '반묶음한 라벤더 중단발, 어두운 붉은 눈', '사람 상태를 먼저 읽고, 사람 대신 상황을 움직여서 챙긴다. 잘 웃고 말이 많다. 빈 시간을 안 좋아한다.', [['아슈', '직속 후배. 짐이 제자리로 가게 길을 바꿔준다']]],
+['ashu', 'game', 'W', '아슈', '174cm · ISFJ · 양 수인', '28살 · 기획팀 막내 · 베르겐트에서 성장', '#9A9A96', '#1F8A8A', '목을 덮는 재빛 곱슬, 틸색 눈', '양보가 결정이 아니라 기본값. 잘 웃고, 쉬는 날엔 소파에서 드라마를 본다. 남이 떠안게 되는 것만은 못 본다.', [['에페', '직속 사수. 처음엔 어색했지만 고마워하는 중'], ['아체', '옆 팀 막내. 회의 준비를 같이 한다']]],
+['ache', 'game', 'W', '아체', '181cm · ESTJ · 토끼 수인', '26살 · 마케팅팀 신입 · 하프나르 출신', '#151515', '#B5D99A', '느슨한 가르마의 검은 머리, 연녹색 눈', '말보다 처리를 믿는 사람. 스몰토크는 조립이 안 돼서, 대신 상대 컵에 물을 따른다.', [['에키스', '소꿉친구. 유일하게 “야”라고 부르는 상대'], ['체트', '같은 과 후배'], ['아슈', '옆 팀 막내'], ['에스', '체트를 통해 몇 번 만난 사이']]],
+['ekis', 'game', 'L', '에키스', '167cm · ESTP · 인간', '26살 · 아동청소년상담학과 대학원생 · 하프나르 출신', two('#D9C3A0', K), '#8A6A45', '베이지에서 검정으로 이어지는 긴 머리, 헤이즐넛 눈', '애정이 말보다 손으로 먼저 나간다. 조용해서 낯가리는 줄 알지만, 사람을 좋아해서 거기 있는 것.', [['아체', '초등학교 동창, 소꿉친구'], ['에스', '같은 연구실 동기']]],
+['es', 'game', 'L', '에스', '168cm · INFJ · 메인쿤 수인', '24살 · 아동청소년상담학과 대학원생 · 린드홀 토박이', '#151515', '#F4F4F4', '풍성한 앞머리의 검은 직모, 하얀 눈', '눈에 들어오면 모른 척을 못 한다. 정작 자기를 챙겨달라는 말은 못 한다. 세 보이는 인상과 달리 욕도 안 하는 사람.', [['체트', '졸졸 따라다니는 후배. 시끄러운데 의외로 편하다'], ['에키스', '연구실 동기. 편하면서 선망하는 사람'], ['아체', '은근 친해지고 싶은 사람']]],
+['chet', 'game', 'L', '체트', '177cm · ENFP · 사모예드 수인', '23살 · 광고홍보학과 학부생 · 코랄리스 출신', '#FAFAF7', '#F4F4F4', '허리까지 오는 하얀 곱슬, 하얀 눈', '하고 싶으면 한다. 비교도 순위도 없이 눈앞의 것이 전부. 멋있으면 멋있다고 바로 말한다.', [['에스', '“이 형 멋있는데?”로 시작해 따라다니는 중'], ['아체', '같은 과 졸업 선배. 좋아하는 형']]]
+].map(function (a) { return { id: a[0], g: a[1], r: a[2], name: a[3], meta: a[4], role: a[5], hair: a[6], eye: a[7], alt: a[3] + ' 그림 자리. ' + a[8], line: a[9], rels: a[10].map(function (x) { return { who: x[0], what: x[1] }; }) }; });
+var first = { baby: 'daeun', adult: 'jun', game: 'epe' };
+var pickP = function (id) { return function () { self.setState({ sel: id, flip: !(self.state || {}).flip }); }; };
+var pickG = function (g) { return function () { self.setState({ g: g, sel: first[g], flip: !(self.state || {}).flip }); }; };
+var inG = P.filter(function (p) { return p.g === st.g; });
+var cur = P.filter(function (p) { return p.id === st.sel; })[0] || inG[0];
+var reg = R[cur.r];
+var tabs = [['baby', '응애', '5명'], ['adult', '어른', '5명'], ['game', '게임', '6명']].map(function (t) {
+  var on = t[0] === st.g;
+  return { label: t[1], on: on, pick: pickG(t[0]), style: on ? 'background: #F7D866; color: #6B5320; border: 3px solid #FFFFFF; box-shadow: 0 4px 0 #D9B640' : 'background: #FFFFFF; color: #7A6A99; border: 3px solid #EDE6F5; box-shadow: 0 4px 0 #DDD3EA' };
+});
+var roster = inG.map(function (p) {
+  var on = p.id === cur.id;
+  return { name: p.name, hair: p.hair, eye: p.eye, on: on, pick: pickP(p.id), style: on ? 'background: #FFEFB0; border: 3px solid #F2C94C; box-shadow: 0 4px 0 #D9B640; transform: translateY(-2px) rotate(-2deg)' : 'background: #FFFFFF; border: 3px solid #F0EAF6; box-shadow: 0 4px 0 #E2D9EE' };
+});
+var game = st.g === 'game';
+var poly = function (pts, W, H) {
+  var xs = pts.map(function (q) { return q[0]; }), ys = pts.map(function (q) { return q[1]; });
+  var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+  var cp = pts.map(function (q) { return ((q[0] - x0) / (x1 - x0) * 100).toFixed(1) + '% ' + ((q[1] - y0) / (y1 - y0) * 100).toFixed(1) + '%'; }).join(', ');
+  return { box: 'left: ' + (x0 / W * 100).toFixed(2) + '%; top: ' + (y0 / H * 100).toFixed(2) + '%; width: ' + ((x1 - x0) / W * 100).toFixed(2) + '%; height: ' + ((y1 - y0) / H * 100).toFixed(2) + '%;', clip: 'clip-path: polygon(' + cp + ');' };
+};
+var coast = 'filter: drop-shadow(2px 0 0 #FFFBF0) drop-shadow(-2px 0 0 #FFFBF0) drop-shadow(0 2px 0 #FFFBF0) drop-shadow(0 -2px 0 #FFFBF0) drop-shadow(0 6px 0 rgba(50,90,120,.22));';
+var BO = '#B9CC9A', OR = '#AEB8DF', TE = '#EBC79C', VE = '#DCE5EA';
+var nimoDefs = [
+  ['N', BO, [[130,290],[165,250],[215,200],[300,200],[365,150],[365,90],[420,70],[480,85],[490,130],[535,180],[520,250],[470,300],[420,320],[415,355],[480,390],[500,460],[470,480],[380,490],[300,520],[240,490],[180,440],[160,370],[150,320]]],
+  [null, BO, [[213,90],[250,55],[295,45],[305,70],[270,105],[225,105]]],
+  [null, BO, [[558,405],[585,395],[598,425],[575,442],[558,430]]],
+  ['L', BO, [[615,180],[640,110],[720,50],[830,20],[950,25],[1080,50],[1180,80],[1220,125],[1160,160],[1080,190],[1050,255],[990,295],[900,300],[820,340],[740,365],[650,345],[635,280],[615,230]]],
+  ['W', OR, [[1340,150],[1360,180],[1330,260],[1290,350],[1240,420],[1190,455],[1150,445],[1125,400],[1120,340],[1160,300],[1230,250],[1290,190]]],
+  ['C', OR, [[1370,220],[1440,170],[1520,150],[1600,185],[1650,210],[1640,300],[1615,420],[1610,530],[1570,565],[1510,520],[1440,470],[1350,450],[1330,380],[1340,300]]],
+  [null, OR, [[1497,600],[1545,590],[1575,625],[1555,650],[1505,650]]],
+  ['K', OR, [[1445,750],[1500,700],[1580,675],[1620,690],[1600,790],[1560,850],[1500,845],[1450,800]]],
+  ['T', TE, [[465,770],[520,740],[600,660],[700,610],[830,575],[960,590],[1040,560],[1120,545],[1200,540],[1280,570],[1370,595],[1375,650],[1330,700],[1270,750],[1265,800],[1200,850],[1160,880],[1040,845],[940,800],[840,810],[760,790],[680,820],[600,870],[520,890],[470,860]]],
+  [null, TE, [[735,885],[790,845],[860,830],[920,860],[925,880],[860,905],[780,908]]],
+  ['H', VE, [[120,640],[200,620],[270,605],[360,590],[370,620],[330,690],[290,740],[250,800],[200,820],[150,810],[105,790],[110,700]]],
+  [null, VE, [[72,595],[100,578],[133,575],[128,598],[90,608]]]
+];
+var CX = 537, CY = 463;
+var petal = [[-197,-333],[-147,-378],[-107,-413],[-37,-423],[23,-418],[83,-403],[138,-388],[173,-353],[218,-313],[225,-268],[203,-238],[173,-208],[148,-173],[110,-150],[-110,-150],[-147,-193],[-187,-228],[-212,-273],[-209,-308]];
+var turn = { n: function (q) { return [CX + q[0], CY + q[1]]; }, s: function (q) { return [CX - q[0], CY - q[1]]; }, w: function (q) { return [CX + q[1] * 1.15, CY + q[0]]; }, e: function (q) { return [CX - q[1] * 1.15, CY - q[0]]; } };
+var petalCol = { n: '#C9BEEA', s: '#9FD9C8', w: '#CFE07A', e: '#F5A866' };
+var circle = function (r) { return 'left: 49.72%; top: 49.47%; width: ' + (r * 2 / 1080 * 100).toFixed(2) + '%; height: ' + (r * 2 / 936 * 100).toFixed(2) + '%; transform: translate(-50%, -50%);'; };
+var lands;
+if (game) {
+  lands = nimoDefs.map(function (l) {
+    var key = l[0], on = key && key === cur.r, g = poly(l[2], 1672, 941);
+    var two = key === 'L';
+    return { img: key ? (R[key] ? R[key].img : 'i-' + key) : '', photo: key ? (on ? '.95' : (R[key] ? '.35' : '.6')) : '0', imgStyle: two ? 'inset: -8% 28% -8% -8%; -webkit-mask-image: linear-gradient(90deg, #000 62%, transparent 100%); mask-image: linear-gradient(90deg, #000 62%, transparent 100%);' : '', img2: two ? 'i-B' : '', img2Style: two ? 'inset: -8% -8% -8% 44%; opacity: .55; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 42%); mask-image: linear-gradient(90deg, transparent 0, #000 42%);' : 'display: none;',
+      wrap: g.box + ' ' + coast + ' z-index: ' + (on ? 1 : 0) + '; transform: scale(' + (on ? 1.05 : 1) + ');',
+      style: g.clip + ' border: 0; box-shadow: none; background-color: ' + l[1] + ';' };
+  });
+} else {
+  lands = ['n', 'e', 's', 'w'].map(function (key) {
+    var on = key === cur.r, g = poly(petal.map(turn[key]), 1080, 936);
+    return { img: R[key].img, photo: on ? '.95' : '.3', imgStyle: '', img2: '', img2Style: 'display: none;',
+      wrap: g.box + ' ' + coast + ' z-index: ' + (on ? 2 : 1) + '; transform: scale(' + (on ? 1.04 : 1) + ');',
+      style: g.clip + ' border: 0; box-shadow: none; background-color: ' + petalCol[key] + ';' };
+  });
+  lands.unshift({ imgStyle: '', img2: '', img2Style: 'display: none;', img: '', photo: '0', wrap: circle(292) + ' z-index: 0;',
+    style: 'border-radius: 50%; border: 6px solid #A39478; background-color: #D8CCB3; box-shadow: 0 7px 0 rgba(50,90,120,.25), inset 0 0 0 4px #EDE4CF, inset 0 0 0 6px #A39478; background-image: radial-gradient(ellipse at center, rgba(110,96,72,.22) 0 38%, transparent 42%), radial-gradient(ellipse at center, rgba(255,250,235,.35) 0 38%, transparent 42%); background-size: 20px 13px, 20px 13px; background-position: 0 0, 10px 6.5px;' });
+  lands.push({ imgStyle: '', img2: '', img2Style: 'display: none;', img: '', photo: '0', wrap: circle(196) + ' z-index: 3;', style: 'border-radius: 50%; border: 3px solid #C9B58F; background-color: #EFE3CC; box-shadow: 0 6px 0 rgba(50,90,120,.22); background-image: repeating-radial-gradient(circle, transparent 0 11px, rgba(150,125,85,.28) 11px 12px);' });
+  lands.push({ imgStyle: '', img2: '', img2Style: 'display: none;', img: R.c.img, photo: cur.r === 'c' ? '.95' : '.6', wrap: circle(126) + ' z-index: 3;', style: 'border-radius: 50%; border: 3px solid #FFFBF0; background-color: #F6B7C6; box-shadow: 0 0 0 4px rgba(255,255,255,.35), 0 6px 0 rgba(50,90,120,.22);' });
+}
+var gpos = game ? [['L', 52.6, 20], ['W', 73, 36]] : [['n', 50, 18], ['w', 19.5, 49.5], ['c', 49.7, 49.5], ['e', 80.5, 49.5], ['s', 50, 81.5]];
+var groups = gpos.map(function (l) {
+  var key = l[0], on = key === cur.r;
+  var people = inG.filter(function (p) { return p.r === key; }).map(function (p, i) {
+    var sel = p.id === cur.id;
+    return { name: p.name, aria: p.name + ' 보기', hair: p.hair, eye: p.eye, pick: pickP(p.id), delay: (i * 0.6) + 's', style: sel ? 'box-shadow: 0 0 0 4px #C9A35A, 0 6px 14px rgba(0,0,0,.3)' : 'box-shadow: 0 4px 10px rgba(0,0,0,.25)' };
+  });
+  return { label: R[key].label, people: people, style: 'left: ' + l[1] + '%; top: ' + l[2] + '%; z-index: ' + (on ? 6 : 5), chip: on ? 'background: #F7D866; color: #6B5320; box-shadow: 0 3px 0 #D9B640' : 'background: #FFFFFF; box-shadow: 0 3px 0 rgba(120,100,160,.25)' };
+});
+groups = groups.map(function (t, gi) {
+  var key = gpos[gi][0], ids = inG.filter(function (p) { return p.r === key; });
+  var lead = 0; ids.forEach(function (p, i) { if (p.id === cur.id) lead = i; });
+  t.people.forEach(function (q, i) { q.cls = i === lead ? 'lead' : 'rest'; q.style += '; z-index: ' + (i === lead ? 9 : ids.length - i); });
+  var open = st.open === key && ids.length > 0;
+  t.more = ids.length > 1 ? ['+' + (ids.length - 1)] : [];
+  t.toggle = (function (v) { return function () { self.setState({ open: v }); }; })(open ? '' : key);
+  t.open = open; t.aria = t.label + ' 주민 ' + ids.length + '명 펼치기';
+  t.pop = open ? [{ people: ids.map(function (p) { var on = p.id === cur.id; return { name: p.name, hair: p.hair, on: on, ring: on ? 'box-shadow: 0 0 0 3px #C9A35A' : 'box-shadow: 0 3px 0 rgba(120,100,160,.25)', pick: (function (id) { return function () { self.setState({ sel: id, open: '', flip: !(self.state || {}).flip }); }; })(p.id) }; }) }] : [];
+  if (open) t.style = t.style.replace(/z-index: \d+/, 'z-index: 9');
+  return t;
+});
+var minor = game ? [{ name: '베르겐트', style: 'left: 67%; top: 11%; padding: 3px 10px; border-radius: 10px; font-family: inherit; font-weight: 700; letter-spacing: 0; background: rgba(255,255,255,.85)' }, { name: '누르비크', style: 'left: 19%; top: 31%; padding: 3px 10px; border-radius: 10px; font-family: inherit; font-weight: 700; letter-spacing: 0; background: rgba(255,255,255,.85)' }, { name: '센트리아', style: 'left: 87.5%; top: 34%; white-space: nowrap; padding: 3px 10px; border-radius: 10px; font-family: inherit; font-weight: 700; letter-spacing: 0; background: rgba(255,255,255,.85)' }, { name: '코랄리스', style: 'left: 88.5%; top: 80%; white-space: nowrap; padding: 3px 10px; border-radius: 10px; font-family: inherit; font-weight: 700; letter-spacing: 0; background: rgba(255,255,255,.85)' }, { name: '카르디아', style: 'left: 54%; top: 72%; padding: 3px 10px; border-radius: 10px; font-family: inherit; font-weight: 700; letter-spacing: 0; background: rgba(255,255,255,.85)' }, { name: '하프나르', style: 'left: 13.5%; top: 73%; padding: 3px 10px; border-radius: 10px; font-family: inherit; font-weight: 700; letter-spacing: 0; background: rgba(255,255,255,.85)' }] : [];
+var flakes = [];
+if (reg.fl) for (var i = 0; i < 14; i++) {
+  flakes.push({ style: 'left: ' + ((i * 37 + 11) % 100) + '%; width: ' + reg.fl[1] + 'px; height: ' + reg.fl[2] + 'px; border-radius: 60% 40% 60% 40%; background: ' + reg.fl[0] + '; opacity: .85; animation: fall ' + (7 + (i % 5) * 1.7) + 's linear ' + (-(i * 1.3)) + 's infinite' });
+}
+var sel = { name: cur.name, meta: cur.meta, role: cur.role, hair: cur.hair, eye: cur.eye, alt: cur.alt, alt1: cur.name + ' 그림 1 자리', line: cur.line, rels: cur.rels, acc: reg.acc, tint: reg.tint };
+return { tabs: tabs, roster: roster, lands: lands, groups: groups, minor: minor, flakes: flakes, sel: sel, cardAnim: st.flip ? 'cardA' : 'cardB', worldName: game ? '니모 세계' : '오윈 세계', mapAspect: game ? '1672 / 1040' : '1080 / 936' };
+}
+}
+</script>
+</body>
+</html>
