@@ -8,19 +8,19 @@
 
   // 구역 표. fl = 흩날림 [색, 너비, 높이] (없으면 null)
   const regions = {
-    c: { label: '중앙 · 오윈', world: 'owin', img: 'center.jpg', fl: ['#F7B6C8', 10, 7] },
-    n: { label: '북 · 버티', world: 'owin', img: 'north.jpg', fl: ['#FFFFFF', 7, 7] },
-    e: { label: '동 · 블라이스', world: 'owin', img: 'east.jpg', fl: ['#F0702E', 11, 8] },
-    s: { label: '남 · 루세르', world: 'owin', img: 'south.jpg', fl: ['#6FB7F5', 6, 8] },
-    w: { label: '서 · 다누', world: 'owin', img: 'west.jpg', fl: ['#F4F08A', 9, 6] },
-    L: { label: '린드홀', world: 'nimo', img: 'lindhol.jpg', img2: 'bergent.jpg', fl: null },
-    W: { label: '웨스트런드', world: 'nimo', img: 'westlund.jpg', fl: null },
+    c: { label: '중앙 · 오윈', world: 'owin', img: 'center.webp', fl: ['#F7B6C8', 10, 7] },
+    n: { label: '북 · 버티', world: 'owin', img: 'north.webp', fl: ['#FFFFFF', 7, 7] },
+    e: { label: '동 · 블라이스', world: 'owin', img: 'east.webp', fl: ['#F0702E', 11, 8] },
+    s: { label: '남 · 루세르', world: 'owin', img: 'south.webp', fl: ['#6FB7F5', 6, 8] },
+    w: { label: '서 · 다누', world: 'owin', img: 'west.webp', fl: ['#F4F08A', 9, 6] },
+    L: { label: '린드홀', world: 'nimo', img: 'lindhol.webp', img2: 'bergent.webp', fl: null },
+    W: { label: '웨스트런드', world: 'nimo', img: 'westlund.webp', fl: null },
     // 사는 캐릭터가 없는 니모의 나라들: 땅 그림과 작은 이름표만(핀 없음)
-    N: { label: '누르비크', world: 'nimo', img: 'nurvik.jpg', minor: true },
-    C: { label: '센트리아', world: 'nimo', img: 'centria.jpg', minor: true },
-    K: { label: '코랄리스', world: 'nimo', img: 'coralis.jpg', minor: true },
-    T: { label: '카르디아', world: 'nimo', img: 'cardia.jpg', minor: true },
-    H: { label: '하프나르', world: 'nimo', img: 'hafnar.jpg', minor: true },
+    N: { label: '누르비크', world: 'nimo', img: 'nurvik.webp', minor: true },
+    C: { label: '센트리아', world: 'nimo', img: 'centria.webp', minor: true },
+    K: { label: '코랄리스', world: 'nimo', img: 'coralis.webp', minor: true },
+    T: { label: '카르디아', world: 'nimo', img: 'cardia.webp', minor: true },
+    H: { label: '하프나르', world: 'nimo', img: 'hafnar.webp', minor: true },
   };
 
   // ── 오윈: 가운데 원(돌바닥 · 성벽 · 중앙) + 네 방향 꽃잎 ──

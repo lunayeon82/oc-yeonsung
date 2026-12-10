@@ -177,20 +177,20 @@
   .cm-block-title { font-family: 'Jua', 'ko-font', sans-serif; font-size: 17px; color: #5B4F70; }
   .cm-sec { display: flex; flex-direction: column; gap: 8px; }
   .cm-sec-title { font-size: 12px; font-weight: 700; letter-spacing: .08em; color: #8C76B3; }
-  /* 얼굴 칸 그림 크기. 칸 폭·이니셜 글자도 이 값을 따라간다. */
-  .cm-panel { --face-size: 50px; }
+  /* 얼굴 칸: PC·폰 모두 3열 고정, 그림이 칸 폭을 거의 채운다(2026.12.11 "칸 채우기"로 결정).
+     minmax(0, 1fr)이라야 관리 버튼 같은 안쪽 내용이 칸을 밀어내지 않는다. */
   .cm-faces {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(calc(var(--face-size) + 28px), 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
   }
   .cm-face {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     min-width: 0;
-    padding: 10px 4px 8px;
+    padding: 6px 6px 7px;
     border-radius: 20px 20px 14px 14px;
     font-family: 'Jua', 'ko-font', sans-serif;
     font-size: 14px;
@@ -214,9 +214,10 @@
     white-space: nowrap;
   }
   .cm-face-img {
-    width: var(--face-size);
-    height: var(--face-size);
-    border-radius: calc(var(--face-size) * .32);
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    border-radius: 24%;
     border: 3px solid #FFFFFF;
     box-shadow: 0 3px 0 rgba(120,100,160,.25);
     overflow: hidden;
@@ -236,7 +237,7 @@
   }
   .cm-initial.female { background: linear-gradient(135deg, #d4889e, #c0899e); }
   .cm-initial.male { background: linear-gradient(135deg, #7ba0c4, #5a82a8); }
-  .cm-face-img .cm-initial { font-size: calc(var(--face-size) * .4); }
+  .cm-face-img .cm-initial { font-size: 34px; }
 
   .cm-note { font-size: 12.5px; line-height: 1.7; color: #7A6A99; text-align: center; padding: 8px 0; }
 
@@ -503,6 +504,7 @@
   }
   .cm-file-btn:focus-within { outline: 2px solid #A58FC9; }
   .cm-file-btn.danger { color: #B0455A; }
+  a.cm-file-btn { text-decoration: none; }
 
   .cm-acut-tools {
     position: absolute;
@@ -1658,6 +1660,7 @@ function editCardHtml(e, anim) {
           </div>
           <p class="cm-edit-help">그림이 있으면 그림, 없으면 이 색이 보여. 색을 비우면 기본 연보라.</p>
         </div>
+        ${downloadFieldHtml(c)}
         ${regionFieldHtml(d)}
         <div class="cm-field">
           <h3>한 줄 소개</h3>
@@ -1722,6 +1725,18 @@ function onCardInput(ev) {
     default: return;
   }
   markDirty();
+}
+
+// 원본 내려받기: 저장돼 있는 원본(A컷 · 배경)만. 편집 중에 새로 고른 그림은 저장한 뒤에 받을 수 있다.
+function downloadFieldHtml(c) {
+  const links = [];
+  if (c.portraitUrl) links.push(`<a class="cm-file-btn" href="${esc(API.characterDownloadUrl(c.id, 'portrait'))}" download>A컷 원본</a>`);
+  if (c.coverUrl) links.push(`<a class="cm-file-btn" href="${esc(API.characterDownloadUrl(c.id, 'cover'))}" download>배경 원본</a>`);
+  if (!links.length) return '';
+  return `<div class="cm-field">
+    <h3>원본 내려받기</h3>
+    <div class="cm-cover-tools">${links.join('')}</div>
+  </div>`;
 }
 
 // "사는 구역": 지도가 있는 오너(하지)일 때만. 소속 그룹의 세계(오윈/니모) 구역을 먼저 보여 준다.

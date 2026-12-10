@@ -889,3 +889,7 @@ API가 아직 없던 시점이라 로컬 파일명을 바꿔 재업로드(`uploa
   캐릭터의 사는 구역은 `oc_characters.region`(카드 편집의 "사는 구역", 지도 있는 오너일 때만; 지도 없는 오너로 옮기면 비움).
   **구역 · 한 줄 소개 · 관계 채우기: `server/scripts/fill-haji-seed.js`** — 인자 없이 목록만, `--apply`로 실행, 이미 있는 값은 안 덮음.
   **아직 실행 안 함.** 실행 전 프로덕션에선 하지 캐릭터 모두 구역이 비어 있어 지도에 핀이 하나도 없다(지도 아래에 안내 문구가 뜸).
+- **배포 전 마무리(2026.12.11)**: 얼굴 칸은 "칸 채우기"로 결정(PC·폰 3열 고정, 그림이 칸 폭을 채움 — `--face-size` 변수는 없앰).
+  지도 풍경 그림은 webp(긴 변 1600, q80)로 바꿔 4.43MB → 3.01MB(원본 jpg는 `docs/character-map/map-assets/`에 그대로).
+  6단계 원본 내려받기 `GET /api/characters/:id/portrait/download` · `/cover/download` — **지금은 누구나 받을 수 있음(키 없음)**,
+  카드 편집의 "원본 내려받기"에 링크. 확인 `node .scratch/test-download.js`(7/7).

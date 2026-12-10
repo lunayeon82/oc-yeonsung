@@ -56,6 +56,8 @@
       return request('POST', `/characters/${id}/cover`, { formData: fd });
     },
     deleteCharacterCover: (id) => request('DELETE', `/characters/${id}/cover`),
+    // 원본 내려받기 주소(링크로 쓴다). kind: 'portrait' | 'cover'
+    characterDownloadUrl: (id, kind) => `${API_BASE}/characters/${id}/${kind}/download`,
 
     // 태그 어휘(캐릭터 설정/관계성)
     getRoles: () => request('GET', '/roles'),

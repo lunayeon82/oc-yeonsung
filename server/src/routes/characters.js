@@ -408,6 +408,34 @@ function imageRoutes(kind) {
     db.prepare(`UPDATE oc_characters SET ${[...all, cols.at].map((c) => `${c} = NULL`).join(', ')} WHERE id = ?`).run(id);
     res.status(204).end();
   });
+
+  // 원본 내려받기: R2의 원본을 "{캐릭터 이름}.{ext}" 파일로 내려준다.
+  // 누구 그림까지 받게 할지는 아직 안 정해져서 지금은 모두 허용(읽기라 API 키도 안 받음 — HANDOVER 4.4).
+  router.get(`/:id/${kind}/download`, async (req, res) => {
+    const id = Number(req.params.id);
+    const row = db.prepare('SELECT * FROM oc_characters WHERE id = ?').get(id);
+    if (!row || !row[cols.path]) return res.status(404).json({ error: 'not_found' });
+    let buf;
+    try {
+      buf = await r2.getObjectBuffer(row[cols.path]);
+    } catch (err) {
+      if (err && (err.name === 'NoSuchKey' || err.$metadata?.httpStatusCode === 404)) return res.status(404).json({ error: 'not_found' });
+      throw err;
+    }
+    if (!buf) return res.status(404).json({ error: 'not_found' });
+    const ext = row[cols.path].split('.').pop();
+    const type = Object.keys(PORTRAIT_EXTS).find((t) => PORTRAIT_EXTS[t] === ext) || 'application/octet-stream';
+    const suffix = kind === 'cover' ? ' 배경' : '';
+    // 한글 이름은 filename*(UTF-8)로, 옛 브라우저용 filename은 영문으로.
+    const fallback = `character-${id}${kind === 'cover' ? '-cover' : ''}.${ext}`;
+    const utf8 = encodeURIComponent(`${row.name}${suffix}.${ext}`);
+    res.set({
+      'Content-Type': type,
+      'Content-Disposition': `attachment; filename="${fallback}"; filename*=UTF-8''${utf8}`,
+      'Cache-Control': 'no-store',
+    });
+    res.send(buf);
+  });
 }
 
 imageRoutes('portrait');
