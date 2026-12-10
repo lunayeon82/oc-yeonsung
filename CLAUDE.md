@@ -881,14 +881,14 @@ API가 아직 없던 시점이라 로컬 파일명을 바꿔 재업로드(`uploa
   `portrait_view_path`·`portrait_thumb_path`·`cover_view_path`(줄인 판이 있는지 알려고 — 없으면 화면이 원본으로 대신 보여 줌).
   줄이기는 `server/src/lib/characterImages.js`(A컷 1024/256, 배경 1600, gif는 안 줄임), 라우트는 `POST/DELETE /:id/portrait`·`/:id/cover`.
   **기존 A컷 줄인 판 채우기: `server/scripts/fill-portrait-sizes.js`** — 인자 없이 돌리면 목록만, `--apply`로 실제 실행.
-  **아직 한 번도 실행 안 함(루나연 지시 대기).** 배포 후 이걸 돌리기 전까지 얼굴 칸은 원본을 그대로 불러온다(지금과 같음).
+  **2026.12.11 프로덕션 실행 완료(61명 성공 · 0 실패).** 그 뒤로 올리는 A컷은 업로드 때 줄인 판이 같이 생긴다.
   로컬 확인: dev-chars.js는 "올린" 그림을 메모리에 두고 `/fake-r2/`로 내준다(실제 R2에 쓰지 않음). `?face=72`로 얼굴 칸 크기 미리보기.
   서버 확인 `node .scratch/test-images.js`(21/21).
 - **5단계(지도)**: 지도 정의는 `public/assets/map/haji-map.js`(전역 `HajiMap`, `OwnerMaps['하지']`로 등록 — 오너 → 지도 구조),
   풍경 그림 13장도 같은 폴더(jpg 그대로 4.5MB). 그룹 → 세계는 `worldOf`: **게임즈 = 니모, 나머지(응애 · 으른) = 오윈**(실제 그룹 이름 기준).
   캐릭터의 사는 구역은 `oc_characters.region`(카드 편집의 "사는 구역", 지도 있는 오너일 때만; 지도 없는 오너로 옮기면 비움).
   **구역 · 한 줄 소개 · 관계 채우기: `server/scripts/fill-haji-seed.js`** — 인자 없이 목록만, `--apply`로 실행, 이미 있는 값은 안 덮음.
-  **아직 실행 안 함.** 실행 전 프로덕션에선 하지 캐릭터 모두 구역이 비어 있어 지도에 핀이 하나도 없다(지도 아래에 안내 문구가 뜸).
+  **2026.12.11 프로덕션 실행 완료(16명).** seed는 함시현 · 유세림 관계 문구를 고친 판(`56407bc`)을 `--file /dev/stdin`으로 넘겨 실행. 배포 직전 DB 백업은 `server/data/shared.db.bak-20261211-before-charpage`.
 - **배포 전 마무리(2026.12.11)**: 얼굴 칸은 "칸 채우기"로 결정(PC·폰 3열 고정, 그림이 칸 폭을 채움 — `--face-size` 변수는 없앰).
   지도 풍경 그림은 webp(긴 변 1024, q80)로 바꿔 4.43MB → 1.86MB(원본 jpg는 `docs/character-map/map-assets/`에 그대로).
   6단계 원본 내려받기 `GET /api/characters/:id/portrait/download` · `/cover/download` — **지금은 누구나 받을 수 있음(키 없음)**,
