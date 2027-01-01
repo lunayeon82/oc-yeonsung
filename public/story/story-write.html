@@ -666,6 +666,7 @@
 <script src="../assets/personal-nav.js"></script>
 <script src="../assets/api.js"></script>
 <script src="../assets/confirm-modal.js"></script>
+<script src="../assets/editor.js"></script>
 <script>
   // ── URL 파라미터 ──
   const params = new URLSearchParams(location.search);
@@ -1052,16 +1053,8 @@
       const cmd = btn.dataset.cmd;
       document.getElementById('editorBody').focus();
 
-      switch (cmd) {
-        case 'bold': document.execCommand('bold'); break;
-        case 'italic': document.execCommand('italic'); break;
-        case 'underline': document.execCommand('underline'); break;
-        case 'h2': document.execCommand('formatBlock', false, '<h2>'); break;
-        case 'h3': document.execCommand('formatBlock', false, '<h3>'); break;
-        case 'quote': document.execCommand('formatBlock', false, '<blockquote>'); break;
-        case 'hr': document.execCommand('insertHTML', false, '<hr>'); break;
-        case 'emote': toggleEmotePicker(); break;
-      }
+      if (cmd === 'emote') toggleEmotePicker();
+      else Editor.run(cmd); // 세계관 편집기와 같이 쓰는 동작 (assets/editor.js)
     });
   });
 
@@ -1182,12 +1175,7 @@
   document.getElementById('editorBody').addEventListener('mouseup', updateToolbarState);
 
   function updateToolbarState() {
-    document.querySelectorAll('.toolbar-btn').forEach(btn => {
-      const cmd = btn.dataset.cmd;
-      if (['bold', 'italic', 'underline'].includes(cmd)) {
-        btn.classList.toggle('active', document.queryCommandState(cmd));
-      }
-    });
+    Editor.syncToolbar(document.querySelectorAll('.toolbar-btn'));
   }
 
   // ── 저장 ──

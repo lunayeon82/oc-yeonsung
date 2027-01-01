@@ -719,7 +719,82 @@
     .mp-lw, .mp-chip, .mp-img, .mp-pin { transition: none; }
     .mp-flakes { display: none; }
   }
+  /* ── 세계관 판 ── */
+  .cm-world-col { flex: 5 1 480px; min-width: 0; }
+  .cm-world-col[hidden], .cm-card-col[hidden] { display: none; }
+  .wd-panel {
+    padding: 24px 32px 40px;
+    border-radius: 32px;
+    min-height: 320px;
+    animation: cardA .55s cubic-bezier(.2,.7,.2,1) both;
+  }
+  .wd-panel.still { animation: none; }
+  .wd-actions { float: right; display: flex; gap: 8px; margin: 0 -8px 8px 16px; }
+  .wd-tabs { display: flex; flex-wrap: wrap; gap: 2px 6px; margin-bottom: 14px; position: relative; left: -10px; }
+  .wd-tabs .cm-group-add { min-width: 48px; }
+  .wd-tabs .cm-group { font-family: 'Jua', 'ko-font', sans-serif; font-weight: 400; font-size: 17px; }
+  .wd-empty { padding: 72px 0 60px; text-align: center; font-size: 15px; line-height: 1.8; color: #7A6A99; }
+  .wd-empty .cm-card-btn { margin-top: 14px; }
+
+  .wd-body { max-width: 40em; margin: 0 auto; font-size: 16px; line-height: 1.9; overflow-wrap: anywhere; word-break: keep-all; }
+  .wd-body p { margin-bottom: .7em; }
+  .wd-body h2 { font-family: 'Jua', 'ko-font', sans-serif; font-weight: 400; font-size: 24px; line-height: 1.4; color: #6B5896; margin: 1.3em 0 .5em; }
+  .wd-body h3 { font-family: 'Jua', 'ko-font', sans-serif; font-weight: 400; font-size: 19px; line-height: 1.4; color: #8C76B3; margin: 1.2em 0 .4em; }
+  .wd-body > h2:first-child, .wd-body > h3:first-child { margin-top: 0; }
+  .wd-body blockquote { border-left: 4px solid #F7D866; padding-left: 14px; margin: .9em 0; color: #7A6A99; font-style: italic; }
+  .wd-body li p, .wd-body blockquote p:last-child { margin-bottom: 0; }
+  .wd-body hr { border: 0; height: 2px; margin: 1.8em 0; background: linear-gradient(90deg, transparent 8%, #D5CDE9 50%, transparent 92%); }
+  .wd-body ul, .wd-body ol { margin: .4em 0 .9em; padding-left: 1.5em; }
+  .wd-body li::marker { color: #A58FC9; }
+  .wd-body figure { position: relative; margin: 1.2em 0; }
+  .wd-body img { display: block; width: 100%; height: auto; border-radius: 18px; }
+  .wd-body figcaption { margin-top: 6px; font-size: 13px; line-height: 1.6; text-align: center; color: #7A6A99; }
+
+  /* 편집 */
+  .wd-page-row { display: flex; align-items: center; gap: 2px; clear: both; margin-bottom: 10px; }
+  .wd-page-row .cm-in { flex: 1; min-width: 0; margin-right: 6px; font-family: 'Jua', 'ko-font', sans-serif; font-size: 17px; }
+  .wd-page-row .cm-mini { min-width: 44px; font-size: 14px; }
+  .wd-toolbar {
+    position: sticky; top: 8px; z-index: 3;
+    display: flex; flex-wrap: wrap; gap: 2px;
+    padding: 4px 6px; margin-bottom: 10px;
+    border: 2px solid #E4DCEF; border-radius: 16px; background: #FFFFFF;
+  }
+  .wd-toolbar button {
+    min-width: 44px; height: 44px; padding: 0 8px;
+    border: 0; border-radius: 12px; background: transparent;
+    font-size: 15px; color: #7A6A99; transition: background .15s;
+  }
+  .wd-toolbar button:hover { background: #F4EFFA; }
+  .wd-toolbar button.active { background: #E4DCEF; color: #4A3F5C; }
+  .wd-toolbar button:disabled { opacity: .5; }
+  .wd-editor {
+    border: 2px dashed #C9B8E3; border-radius: 18px; background: #FFFFFF;
+    padding: 18px 20px; min-height: 320px; outline: none;
+  }
+  .wd-editor .wd-body { min-height: 280px; outline: none; }
+  .wd-editor:focus-within { border-style: solid; border-color: #A58FC9; }
+  .wd-body.is-empty > p:first-child::before { content: '이 세계 이야기를 적어 봐'; float: left; height: 0; color: #B3A8C9; pointer-events: none; }
+  .wd-editor figure.picked img { outline: 4px solid #A58FC9; outline-offset: 2px; }
+  .wd-editor figure img { cursor: pointer; }
+  .wd-editor figure button {
+    position: absolute; right: 12px; top: 12px; min-height: 44px; padding: 0 16px;
+    border: 0; border-radius: 14px; background: rgba(255,255,255,.95); font-size: 14px; color: #B0455A;
+    box-shadow: 0 3px 0 rgba(120,100,160,.25);
+  }
+  .wd-editor figcaption { outline: none; min-height: 1.6em; }
+  .wd-editor figcaption:empty::before { content: attr(data-placeholder); color: #B3A8C9; }
+  @media (max-width: 480px) {
+    .wd-panel { padding: 18px 18px 30px; }
+    .wd-editor { padding: 14px; }
+    .wd-body h2 { font-size: 21px; }
+    .wd-body h3 { font-size: 18px; }
+    .wd-page-row .cm-mini { padding: 0 4px; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
+    .wd-panel { animation: none; }
+    .wd-toolbar button { transition: none; }
     .cm-card.anim-a, .cm-card.anim-b { animation: none; }
     .cm-owner, .cm-group, .cm-face, .cm-switch button { transition: none; }
   }
@@ -881,6 +956,7 @@
 <script src="assets/api.js"></script>
 <script src="assets/confirm-modal.js"></script>
 <script src="assets/map/haji-map.js"></script>
+<script src="assets/editor.js"></script>
 <script>
 // ── 기본 설정 묶음 ──
 // 아직 묶음이 하나도 없는 캐릭터(새 캐릭터)를 편집하면 이 6개를 빈 칸으로 깔아 준다.
@@ -930,7 +1006,7 @@ const S = {
   sel: null,       // 고른 캐릭터 id
   flip: false,     // 카드 전환 애니메이션을 다시 걸기 위한 토글
   manage: false,   // 관리 모드 (그룹 줄 아래 도구 + 얼굴 칸 −)
-  map: false,      // 지도 보기 (지도가 있는 오너일 때만)
+  view: 'list',    // 'list' | 'map'(지도가 있는 오너일 때만) | 'world'(세계관, 오너 하나를 골랐을 때만)
   mapOpen: null,   // 지도에서 말풍선이 펼쳐진 구역 키
   edit: null,      // 카드 편집 중일 때의 초안 (아래 startEdit 참고)
   dirty: false,    // 편집 초안에 저장 안 한 내용이 있는지
@@ -982,9 +1058,11 @@ function ensureSelection() {
   if (!vis.some(e => e.c.id === S.sel)) S.sel = vis[0].c.id;
 }
 
+// 주소: 세계관을 보는 중이면 ?owner=하지&view=world, 아니면 ?id=N
 function syncUrl() {
-  if (S.sel == null) return;
-  if (location.search !== `?id=${S.sel}`) history.replaceState(null, '', `${location.pathname}?id=${S.sel}`);
+  if (S.view !== 'world' && S.sel == null) return;
+  const search = S.view === 'world' ? `?${new URLSearchParams({ owner: S.owner, view: 'world' })}` : `?id=${S.sel}`;
+  if (location.search !== search) history.replaceState(null, '', location.pathname + search);
 }
 
 // ── 불러오기 ──
@@ -1008,7 +1086,9 @@ async function load() {
   }
 
   // ?id=N 으로 열면(연성 글의 캐릭터 그림 링크) 그 캐릭터의 오너·그룹을 고른 상태로 연다.
-  const id = Number(new URLSearchParams(location.search).get('id'));
+  // ?owner=하지&view=world 로 열면 그 오너의 세계관을 연다.
+  const params = new URLSearchParams(location.search);
+  const id = Number(params.get('id'));
   const e = id ? S.byId.get(id) : null;
   if (e) {
     S.owner = e.owner.name;
@@ -1019,12 +1099,18 @@ async function load() {
     S.owner = 'all';
     S.group = 'all';
     S.sel = S.entries[0]?.c.id ?? null;
+    if (!id && ownerByName(params.get('owner'))) {
+      S.owner = params.get('owner');
+      if (params.get('view') === 'world') S.view = 'world';
+      ensureSelection();
+    }
   }
 
   app.innerHTML = `
     <section class="cm-picker cm-panel" id="picker" aria-label="캐릭터 고르기"></section>
     <section class="cm-map-col" id="mapCol" aria-label="주민 지도" hidden></section>
-    <section class="cm-card-col" id="cardCol" aria-label="캐릭터 소개" aria-live="polite"></section>`;
+    <section class="cm-card-col" id="cardCol" aria-label="캐릭터 소개" aria-live="polite"></section>
+    <section class="cm-world-col" id="worldCol" aria-label="세계관" hidden></section>`;
   document.getElementById('picker').addEventListener('click', onPickerClick);
   document.getElementById('mapCol').addEventListener('click', onMapClick);
   // 말풍선 바깥을 누르면 닫는다.
@@ -1035,6 +1121,7 @@ async function load() {
   cardCol.addEventListener('click', onCardClick);
   cardCol.addEventListener('input', onCardInput);
   cardCol.addEventListener('change', onCardChange);
+  wireWorld();
   wireModals();
   renderPicker();
   renderMap();
@@ -1042,6 +1129,7 @@ async function load() {
   syncUrl();
   updateLayout();
   new ResizeObserver(updateLayout).observe(app);
+  if (S.view === 'world') openWorld().then(scrollToPanelIfStacked);
 }
 
 // 저장 후 서버가 돌려준 트리를 반영한다. 고른 오너·그룹·캐릭터는 가능한 한 그대로 둔다.
@@ -1055,7 +1143,7 @@ function applyTree(tree, { animate = false, select = null } = {}) {
   }
   if (select != null && S.byId.has(select)) revealChar(select);
   if (!S.byId.has(S.sel)) S.sel = null;
-  fixMapGroup();
+  fixView();
   ensureSelection();
   if (S.edit && S.edit.id !== S.sel) endEdit();
   renderPicker();
@@ -1069,6 +1157,7 @@ function revealChar(id) {
   const e = S.byId.get(id);
   if (!e) return;
   S.sel = id;
+  if (S.view === 'world') return; // 세계관을 보는(쓰는) 중에는 오너를 바꾸지 않는다
   if (visibleEntries().some(x => x.c.id === id)) return;
   if (S.owner === 'combo' || S.owner !== e.owner.name) { S.owner = e.owner.name; S.group = e.sub.label; }
   else S.group = e.sub.label;
@@ -1093,22 +1182,21 @@ function renderPicker() {
   } else if (S.owner !== 'all') {
     const owner = currentOwner();
     // 지도에서는 "모두"가 빠진다(그룹마다 세계가 달라서).
-    const tabs = [...(S.map ? [] : [['all', '모두']]), ...(owner?.subgroups || []).map(s => [s.label, s.label])];
+    const tabs = [...(S.view === 'map' ? [] : [['all', '모두']]), ...(owner?.subgroups || []).map(s => [s.label, s.label])];
     html += `<div class="cm-groups" role="group" aria-label="그룹 고르기">${
       tabs.map(([key, label]) => `
         <button type="button" class="cm-group" data-group="${esc(key)}" aria-pressed="${S.group === key}"><span>${esc(label)}</span></button>`).join('')
     }</div>`;
   }
 
-  // 보기 · 관리 줄. 목록|지도 스위치는 지도가 있는 오너(하지)일 때만.
+  // 보기 · 관리 줄. 스위치는 오너 하나를 골랐을 때만. 지도는 지도가 있는 오너(하지)일 때만 낀다.
   // 조합 탭의 "관리"는 조합 순서(◀ ▶)만 다룬다 — 거기서 캐릭터를 지우면 헷갈리므로 얼굴 칸 −는 없다.
-  const hasMap = !!mapDef();
+  const views = [['list', '목록'], ...(mapDef() ? [['map', '지도']] : []), ...(currentOwner() ? [['world', '세계관']] : [])];
   const canManage = S.owner !== 'combo' || S.combos.length > 1;
   html += `<div class="cm-tools">
-    ${hasMap ? `<div class="cm-switch" role="group" aria-label="보는 방식">
-      <button type="button" data-act="view-list" aria-pressed="${!S.map}">목록</button>
-      <button type="button" data-act="view-map" aria-pressed="${S.map}">지도</button>
-    </div>` : ''}
+    ${views.length > 1 ? `<div class="cm-switch" role="group" aria-label="보는 방식">${
+      views.map(([key, label]) => `<button type="button" data-act="view" data-view="${key}" aria-pressed="${S.view === key}">${label}</button>`).join('')
+    }</div>` : ''}
     ${canManage ? `<button type="button" class="cm-manage" data-act="manage" aria-pressed="${S.manage}">${S.manage ? '관리 끝내기' : '관리'}</button>` : ''}
   </div>`;
 
@@ -1229,8 +1317,7 @@ async function onPickerClick(ev) {
   }
   switch (d.act) {
     case 'manage': return toggleManage();
-    case 'view-list': return setMapView(false);
-    case 'view-map': return setMapView(true);
+    case 'view': return setView(d.view);
     case 'add-char': return openAddChar();
     case 'add-group': return openGroupModal(null);
     case 'del-char': return deleteCharacter(Number(d.id));
@@ -1247,20 +1334,25 @@ async function onPickerClick(ev) {
 async function pickOwner(owner) {
   if (owner === S.owner) return;
   if (!(await leaveEdit())) return;
+  const wasWorld = S.view === 'world';
   const prevSel = S.sel;
   S.owner = owner;
   S.group = owner === 'combo' ? (S.combos[0]?.id ?? null) : 'all';
   S.mapOpen = null;
-  fixMapGroup();
+  fixView();
   ensureSelection();
   renderPicker();
   renderMap();
-  if (S.sel !== prevSel) { renderCard(true); syncUrl(); }
+  if (wasWorld || S.sel !== prevSel) renderCard(true);
+  syncUrl();
+  if (S.view === 'world') await openWorld();
+  else if (wasWorld) renderWorld();
 }
 
 async function pickGroup(group) {
   if (group === S.group) return;
-  if (!(await leaveEdit())) return;
+  // 세계관을 보는 중에는 왼쪽 얼굴 목록만 바뀌고 판은 그대로라 묻지 않는다.
+  if (S.view !== 'world' && !(await leaveEdit())) return;
   const prevSel = S.sel;
   S.group = group;
   S.mapOpen = null;
@@ -1271,7 +1363,18 @@ async function pickGroup(group) {
 }
 
 async function pickChar(id, fromList) {
-  if (id === S.sel) { if (fromList) scrollToCardIfStacked(); return; }
+  if (S.view === 'world') { // 목록으로 돌아가며 그 캐릭터 카드를 띄운다
+    if (!(await leaveEdit())) return;
+    S.view = 'list';
+    S.sel = id;
+    renderPicker();
+    renderCard(true);
+    renderWorld();
+    syncUrl();
+    scrollToPanelIfStacked();
+    return;
+  }
+  if (id === S.sel) { if (fromList) scrollToPanelIfStacked(); return; }
   if (!(await leaveEdit())) return;
   S.sel = id;
   // 얼굴 칸 강조만 바꾼다(목록을 다시 그리면 스크롤·포커스가 흔들린다).
@@ -1282,7 +1385,7 @@ async function pickChar(id, fromList) {
   updateMapSel();
   renderCard(true);
   syncUrl();
-  if (fromList) scrollToCardIfStacked();
+  if (fromList) scrollToPanelIfStacked();
 }
 
 function toggleManage() {
@@ -1291,11 +1394,12 @@ function toggleManage() {
 }
 
 // 세 칸이 나란히 섰는지(PC) 위아래로 쌓였는지(폰)를 main의 .stacked로 표시한다.
-// flex-wrap 줄바꿈은 CSS만으로 알 수 없어서, 카드가 고르기 칸의 오른쪽에 있는지로 판단한다.
+// flex-wrap 줄바꿈은 CSS만으로 알 수 없어서, 카드(세계관이면 세계관 판)가 고르기 칸의 오른쪽에 있는지로 판단한다.
 // (세로 위치는 sticky 때문에 스크롤에 따라 바뀌므로 가로 위치만 본다.)
+function mainPanel() { return document.getElementById(S.view === 'world' ? 'worldCol' : 'cardCol'); }
 function isStacked() {
   const picker = document.getElementById('picker');
-  const card = document.getElementById('cardCol');
+  const card = mainPanel();
   if (!picker || !card) return false;
   return card.offsetLeft < picker.offsetLeft + picker.offsetWidth;
 }
@@ -1304,9 +1408,9 @@ function updateLayout() {
   document.getElementById('app')?.classList.toggle('stacked', isStacked());
 }
 
-// 폰처럼 카드가 목록 아래로 쌓였을 때만, 고른 뒤 카드 위치로 부드럽게 내려간다.
-function scrollToCardIfStacked() {
-  const card = document.getElementById('cardCol');
+// 폰처럼 카드·세계관 판이 목록 아래로 쌓였을 때만, 고른 뒤 그 위치로 부드럽게 내려간다.
+function scrollToPanelIfStacked() {
+  const card = mainPanel();
   if (!card || !isStacked()) return;
   card.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
 }
@@ -1316,25 +1420,32 @@ function scrollToCardIfStacked() {
 function mapFor(ownerName) { return (window.OwnerMaps || {})[ownerName] || null; }
 function mapDef() { return S.owner !== 'all' && S.owner !== 'combo' ? mapFor(S.owner) : null; }
 
-// 지도 보기에서는 그룹 "모두"가 없다. "모두"였으면 고른 캐릭터의 그룹(없으면 첫 그룹)으로 넘어간다.
-function fixMapGroup() {
-  if (S.map && !mapDef()) S.map = false;
-  if (!S.map || S.group !== 'all') return;
+// 지금 오너에서 볼 수 없는 보기면 목록으로 돌린다. 그리고 지도 보기에서는 그룹 "모두"가 없다. "모두"였으면 고른 캐릭터의 그룹(없으면 첫 그룹)으로 넘어간다.
+function fixView() {
+  if (S.view === 'map' && !mapDef()) S.view = 'list';
+  if (S.view === 'world' && !currentOwner()) S.view = 'list';
+  if (S.view !== 'map' || S.group !== 'all') return;
   const e = S.byId.get(S.sel);
   S.group = e && e.owner.name === S.owner ? e.sub.label : (currentOwner()?.subgroups[0]?.label ?? 'all');
 }
 
-async function setMapView(on) {
-  if (on === S.map) return;
+async function setView(view) {
+  if (view === S.view) return;
+  const world = view === 'world' || S.view === 'world';
+  // 목록 ↔ 지도는 카드가 그대로 있으므로 편집을 이어 간다. 세계관은 카드 자리를 차지하므로 먼저 묻는다.
+  if (world && !(await leaveEdit())) return;
   const prevSel = S.sel;
-  S.map = on;
+  S.view = view;
   S.mapOpen = null;
-  fixMapGroup();
+  fixView();
   ensureSelection();
   if (S.edit && S.edit.id !== S.sel) endEdit();
   renderPicker();
   renderMap();
-  if (S.sel !== prevSel) { renderCard(true); syncUrl(); }
+  if (world || S.sel !== prevSel) renderCard(S.view !== 'world');
+  syncUrl();
+  if (S.view === 'world') { await openWorld(); scrollToPanelIfStacked(); }
+  else if (world) renderWorld();
 }
 
 // 다각형 좌표 → 감싸는 상자(%)와 clip-path (시안의 poly와 같은 계산)
@@ -1356,7 +1467,7 @@ function pinFaceHtml(c) {
 // 지금 지도에 보이는 세계와 주민(이 그룹 사람 중 사는 구역이 정해진 사람)
 function mapContext() {
   const def = mapDef();
-  if (!S.map || !def || S.group === 'all') return null;
+  if (S.view !== 'map' || !def || S.group === 'all') return null;
   const world = def.worldOf(S.group);
   const people = visibleEntries().filter(e => def.regions[e.c.region]?.world === world);
   return { def, world, W: def.worlds[world], people };
@@ -1488,6 +1599,329 @@ async function onMapClick(ev) {
     if (btn.dataset.closePop) S.mapOpen = null;
     await pickChar(Number(btn.dataset.char), false);
     updateMapSel();
+  }
+}
+
+// ── 세계관 ──
+// 오너마다 장(제목 + 본문)을 여러 개 가진다. 오른쪽 카드·지도 자리에 판 하나로 보여 준다.
+// 편집은 캐릭터 카드와 같은 규칙: 고친 것은 모두 초안(W.draft)에만 있다가 "저장"에서 한꺼번에 보낸다
+// (장 추가·이름·순서·삭제도). 사진 파일만 고르는 즉시 올라간다.
+const W = {
+  owner: null,      // 지금 불러온 오너
+  pages: [],        // 저장된 장들 [{ pid, title, body, updatedAt }]
+  state: 'loading', // 'loading' | 'ready' | 'error'
+  cur: null,        // 보고 있는 장 pid
+  draft: null,      // 편집 중: { pages: [{ pid, title, body, saved }], removed: [저장돼 있던 장] }. saved는 저장된 원본(새 장이면 null)
+  dirty: false,
+  touched: false,   // 지금 장의 본문을 건드렸는지
+  uploading: false,
+  rich: null,       // 본문 편집 칸 (assets/editor.js attachRich)
+};
+
+function worldPages() { return W.draft ? W.draft.pages : W.pages; }
+function worldCur() { return worldPages().find(p => p.pid === W.cur) || worldPages()[0] || null; }
+function newPid() {
+  const abc = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  return [...crypto.getRandomValues(new Uint32Array(8))].map(n => abc[n % 36]).join('');
+}
+
+// 지금 오너의 세계관을 불러와 그린다.
+async function openWorld() {
+  const owner = S.owner;
+  if (W.owner !== owner) { W.owner = owner; W.pages = []; W.cur = null; W.state = 'loading'; }
+  renderWorld(true);
+  try {
+    const { items } = await API.listWorldPages(owner);
+    if (W.owner !== owner || W.draft) return;
+    W.pages = items;
+    W.state = 'ready';
+  } catch (err) {
+    console.error(err);
+    if (W.owner !== owner || W.draft) return;
+    W.state = 'error';
+  }
+  renderWorld();
+}
+
+function renderWorld(animate = false) {
+  const on = S.view === 'world';
+  const col = document.getElementById('worldCol');
+  col.hidden = !on;
+  document.getElementById('cardCol').hidden = on;
+  W.rich = null;
+  if (on) {
+    col.innerHTML = `<article class="wd-panel cm-panel ${animate ? '' : 'still'}">${W.draft ? worldEditHtml() : worldViewHtml()}</article>`;
+    if (W.draft) mountWorldEditor();
+  } else col.innerHTML = '';
+  updateLayout();
+}
+
+function worldTabsHtml(extra = '') {
+  const cur = worldCur();
+  return `<div class="wd-tabs" role="group" aria-label="장 고르기">${worldPages().map(p =>
+    `<button type="button" class="cm-group" data-wd="tab" data-pid="${p.pid}" aria-pressed="${p === cur}"><span>${esc(p.title || '제목 없음')}</span></button>`).join('')}${extra}</div>`;
+}
+
+function worldViewHtml() {
+  if (W.state === 'loading') return '<p class="wd-empty">불러오는 중…</p>';
+  if (W.state === 'error') return '<div class="wd-empty"><p>세계관을 불러올 수 없어요.</p><button type="button" class="cm-card-btn" data-wd="reload">다시 불러오기</button></div>';
+  const page = worldCur();
+  if (!page) return '<div class="wd-empty"><p>아직 적은 게 없어요</p><button type="button" class="cm-card-btn primary" data-wd="edit">세계관 쓰기</button></div>';
+  // 본문은 서버가 저장할 때 허용 목록으로 거른 HTML이다(server/src/lib/cleanHtml.js).
+  return `<div class="wd-actions"><button type="button" class="cm-card-btn" data-wd="edit">편집</button></div>
+    ${W.pages.length > 1 ? worldTabsHtml() : ''}
+    <div class="wd-body">${page.body || '<p class="cm-card-empty">이 장은 아직 비어 있어요.</p>'}</div>`;
+}
+
+function worldEditHtml() {
+  const pages = W.draft.pages;
+  const page = worldCur();
+  const i = pages.indexOf(page);
+  const buttons = '<button type="button" class="cm-card-btn" data-wd="cancel">취소</button><button type="button" class="cm-card-btn primary" data-wd="save">저장</button>';
+  const tool = (cmd, label, title) => `<button type="button" data-cmd="${cmd}" title="${title}" aria-label="${title}">${label}</button>`;
+  return `<div class="wd-actions">${buttons}</div>
+    ${worldTabsHtml('<button type="button" class="cm-group-add" data-wd="add">+ 장</button>')}
+    ${page ? `
+    <div class="wd-page-row">
+      <input class="cm-in" id="wdTitle" value="${esc(page.title)}" maxlength="60" placeholder="장 이름" aria-label="장 이름">
+      <button type="button" class="cm-mini" data-wd="move" data-dir="-1" aria-label="이 장을 앞으로" ${i <= 0 ? 'disabled' : ''}>◀</button>
+      <button type="button" class="cm-mini" data-wd="move" data-dir="1" aria-label="이 장을 뒤로" ${i >= pages.length - 1 ? 'disabled' : ''}>▶</button>
+      <button type="button" class="cm-mini danger" data-wd="remove">장 삭제</button>
+    </div>
+    <div class="wd-toolbar" role="group" aria-label="글 꾸미기">
+      ${tool('bold', '<b>B</b>', '굵게')}${tool('italic', '<i>I</i>', '기울임')}${tool('underline', '<u>U</u>', '밑줄')}
+      ${tool('h2', 'H2', '제목')}${tool('h3', 'H3', '소제목')}${tool('quote', '❝', '인용')}${tool('hr', '─', '구분선')}${tool('list', '목록', '목록')}
+      ${tool('photo', '사진', '사진 넣기')}
+      <input type="file" id="wdPhoto" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+    </div>
+    <div class="wd-editor"><div class="wd-body" id="wdEditor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="본문"></div></div>
+    <div class="cm-edit-bottom" style="margin-top: 16px">${buttons}</div>` : '<p class="wd-empty">장이 없어요. "+ 장"으로 더하거나, 저장하면 비워져요.</p>'}`;
+}
+
+function mountWorldEditor() {
+  const el = document.getElementById('wdEditor');
+  const page = worldCur();
+  if (!el || !page) return;
+  W.rich = Editor.attachRich(el, {
+    upload: async (file) => {
+      if (!checkImageFile(file)) return null;
+      return (await API.uploadWorldImage(page.pid, file)).url;
+    },
+    isOurImage: (url) => url.includes('/images/worlds/') && W.imageBase().some(b => url.startsWith(b)),
+    onChange: () => { W.dirty = true; W.touched = true; },
+    onBusy: (on) => {
+      W.uploading = on;
+      const btn = document.querySelector('#worldCol [data-cmd="photo"]');
+      if (btn) { btn.disabled = on; btn.textContent = on ? '올리는 중…' : '사진'; }
+    },
+    onError: (err) => {
+      console.error(err);
+      showToast(err?.code === 'file_too_large' ? '15MB까지만 올릴 수 있어요' : '사진 올리기에 실패했어요');
+    },
+  });
+  W.rich.setHtml(page.body);
+  W.touched = false;
+}
+// 복사해 붙인 그림이 우리 그림인지 볼 때 쓰는 주소 앞부분(서버도 저장할 때 다시 거른다)
+W.imageBase = () => {
+  const urls = S.entries.flatMap(e => [e.c.portraitUrl, e.c.coverUrl]).concat([...document.querySelectorAll('#wdEditor img')].map(i => i.src));
+  return [...new Set(urls.filter(Boolean).map(u => new URL(u).origin + '/'))].concat(location.origin + '/');
+};
+
+// 지금 편집 칸의 제목 · 본문을 초안에 옮긴다.
+function captureWorld() {
+  const page = W.draft && worldCur();
+  if (!page || !W.rich) return;
+  page.title = document.getElementById('wdTitle').value;
+  if (W.touched) page.body = W.rich.getHtml(); // 안 건드린 본문은 저장된 그대로 둔다
+}
+
+function startWorldEdit() {
+  W.draft = { pages: W.pages.map(p => ({ pid: p.pid, title: p.title, body: p.body, saved: p })), removed: [] };
+  if (!W.draft.pages.length) W.draft.pages.push({ pid: newPid(), title: '', body: '', saved: null });
+  W.dirty = false;
+  renderWorld();
+}
+function endWorldEdit() {
+  W.draft = null;
+  W.dirty = false;
+}
+
+function wireWorld() {
+  const col = document.getElementById('worldCol');
+  // 도구 버튼을 눌러도 본문의 커서·선택이 풀리지 않게 한다
+  col.addEventListener('mousedown', (ev) => { if (ev.target.closest('.wd-toolbar button')) ev.preventDefault(); });
+  col.addEventListener('click', onWorldClick);
+  col.addEventListener('input', (ev) => {
+    if (ev.target.id !== 'wdTitle') return;
+    W.dirty = true;
+    const page = worldCur();
+    page.title = ev.target.value;
+    col.querySelector('.wd-tabs [aria-pressed="true"] span').textContent = page.title || '제목 없음';
+  });
+  col.addEventListener('change', (ev) => {
+    if (ev.target.id !== 'wdPhoto') return;
+    const files = [...ev.target.files];
+    ev.target.value = '';
+    W.rich?.addPhotos(files);
+  });
+  document.addEventListener('selectionchange', () => {
+    if (W.rich && document.getElementById('wdEditor')?.contains(document.activeElement)) Editor.syncToolbar(col.querySelectorAll('.wd-toolbar button'));
+  });
+}
+
+// 사진을 올리는 중에는 장을 바꾸거나 저장하지 않는다(그림이 들어갈 자리가 없어진다).
+function worldBusy() {
+  if (S.busy) return true;
+  if (W.uploading) showToast('사진을 올리는 중이에요. 잠시만요');
+  return W.uploading;
+}
+
+async function onWorldClick(ev) {
+  const btn = ev.target.closest('button');
+  if (!btn || btn.disabled) return;
+  if (btn.dataset.cmd) {
+    if (btn.dataset.cmd === 'photo') document.getElementById('wdPhoto').click();
+    else {
+      W.rich.run(btn.dataset.cmd);
+      Editor.syncToolbar(document.querySelectorAll('#worldCol .wd-toolbar button'));
+    }
+    return;
+  }
+  const act = btn.dataset.wd;
+  if (!act || worldBusy()) return;
+  const d = W.draft;
+  switch (act) {
+    case 'reload': W.state = 'loading'; return openWorld();
+    case 'edit': return startWorldEdit();
+    case 'cancel':
+      if (W.dirty && !(await customConfirm('고친 내용을 버릴까요?'))) return;
+      endWorldEdit();
+      return renderWorld();
+    case 'save': return saveWorld();
+    case 'tab':
+      captureWorld();
+      W.cur = btn.dataset.pid;
+      return renderWorld();
+    case 'add': {
+      captureWorld();
+      const page = { pid: newPid(), title: '', body: '', saved: null };
+      d.pages.push(page);
+      W.cur = page.pid;
+      W.dirty = true;
+      renderWorld();
+      return document.getElementById('wdTitle').focus();
+    }
+    case 'move': {
+      captureWorld();
+      const i = d.pages.indexOf(worldCur());
+      const j = i + Number(btn.dataset.dir);
+      W.cur = d.pages[i].pid;
+      [d.pages[i], d.pages[j]] = [d.pages[j], d.pages[i]];
+      W.dirty = true;
+      return renderWorld();
+    }
+    case 'remove': {
+      captureWorld();
+      const page = worldCur();
+      if (!(await customConfirm(`'${page.title || '제목 없음'}' 장을 지울까요? "저장"을 누르면 사진까지 아주 지워져요.`))) return;
+      const i = d.pages.indexOf(page);
+      d.pages.splice(i, 1);
+      if (page.saved) d.removed.push(page.saved);
+      W.cur = (d.pages[i] || d.pages[i - 1])?.pid ?? null;
+      W.dirty = true;
+      return renderWorld();
+    }
+  }
+}
+
+// 편집 중에 다른 곳으로 가려 할 때. 계속 가도 되면 true. (캐릭터 카드의 leaveEdit과 같은 규칙)
+async function leaveWorldEdit() {
+  if (worldBusy()) return false;
+  if (W.dirty) {
+    const choice = await customChoice('저장 안 한 내용이 있어. 저장할까?', [
+      { value: 'keep', label: '계속 편집' },
+      { value: 'discard', label: '버리기' },
+      { value: 'save', label: '저장', primary: true },
+    ]);
+    if (choice === 'save') return saveWorld();
+    if (choice !== 'discard') return false;
+  }
+  endWorldEdit();
+  renderWorld();
+  return true;
+}
+
+// 장 하나를 지우거나 고칠 때, 그 사이 다른 사람이 고쳤으면(409) 물어보고 덮어쓴다. 그만두면 null.
+async function sendWorldPage(title, send) {
+  try {
+    return await send(true);
+  } catch (err) {
+    if (err.code !== 'changed') throw err;
+    const choice = await customChoice(`'${title || '제목 없음'}' 장을 그 사이에 다른 사람이 고쳤어요. 내 내용으로 덮어쓸까요?`, [
+      { value: 'keep', label: '계속 편집' },
+      { value: 'force', label: '덮어쓰기', primary: true },
+    ]);
+    return choice === 'force' ? send(false) : null;
+  }
+}
+
+// 저장. 성공하면 true. 요청이 여러 개라 중간에 실패할 수 있다 — 끝난 것은 초안에 표시해 두어
+// 다시 "저장"을 누르면 남은 것만 보낸다.
+async function saveWorld() {
+  const d = W.draft;
+  if (!d || worldBusy()) return false;
+  captureWorld();
+  const owner = W.owner;
+  const setBusy = (on) => {
+    S.busy = on;
+    document.querySelectorAll('#worldCol [data-wd="save"]').forEach(b => { b.disabled = on; b.textContent = on ? '저장 중…' : '저장'; });
+    document.getElementById('wdEditor')?.setAttribute('contenteditable', String(!on));
+  };
+  setBusy(true);
+  try {
+    for (const page of [...d.pages]) {
+      const title = page.title.trim();
+      if (page.saved && title === page.saved.title && page.body === page.saved.body) continue;
+      if (!page.saved && !title && !page.body) continue; // 아무것도 안 적은 새 장은 만들지 않는다
+      let saved = null;
+      if (page.saved) {
+        try {
+          saved = await sendWorldPage(title, (check) => API.updateWorldPage(page.pid, { title, body: page.body, updatedAt: check ? page.saved.updatedAt : undefined }));
+          if (!saved) return false;
+        } catch (err) {
+          if (err.status !== 404) throw err; // 그 사이 지워진 장이면 아래에서 다시 만든다(쓴 글을 잃지 않게)
+        }
+      }
+      if (!saved) saved = await API.createWorldPage({ pid: page.pid, owner, title, body: page.body });
+      page.saved = saved;
+      page.title = saved.title;
+    }
+    while (d.removed.length) {
+      const page = d.removed[0];
+      try {
+        const done = await sendWorldPage(page.title, async (check) => { await API.deleteWorldPage(page.pid, check ? page.updatedAt : null); return true; });
+        if (!done) return false;
+      } catch (err) {
+        if (err.status !== 404) throw err; // 이미 지워졌으면 된 것
+      }
+      d.removed.shift();
+    }
+    const { items } = await API.reorderWorldPages(owner, d.pages.filter(p => p.saved).map(p => p.pid));
+    W.pages = items;
+    W.state = 'ready';
+    endWorldEdit();
+    renderWorld();
+    showToast('저장했어요');
+    setSyncStatus(true);
+    return true;
+  } catch (err) {
+    console.error(err);
+    showToast('저장 실패. 다시 시도해주세요.');
+    setSyncStatus(false);
+    return false;
+  } finally {
+    setBusy(false);
   }
 }
 
@@ -2014,6 +2448,7 @@ function setCardBusy(on) {
 
 // 편집 중에 다른 곳으로 가려 할 때. 계속 가도 되면 true.
 async function leaveEdit() {
+  if (W.draft) return leaveWorldEdit();
   if (!S.edit) return true;
   if (!S.dirty) { endEdit(); return true; }
   const choice = await customChoice('저장 안 한 내용이 있어. 저장할까?', [
@@ -2027,7 +2462,7 @@ async function leaveEdit() {
 }
 
 window.addEventListener('beforeunload', (ev) => {
-  if (S.edit && S.dirty) { ev.preventDefault(); ev.returnValue = ''; }
+  if ((S.edit && S.dirty) || (W.draft && (W.dirty || W.uploading))) { ev.preventDefault(); ev.returnValue = ''; }
 });
 
 // ── 관리: 트리 저장 ──
@@ -2348,7 +2783,7 @@ async function saveAddChar() {
       const added = to?.characters.find(c => c.name === name);
       if (!added) return;
       S.sel = added.id;
-      if (S.owner !== 'all' && (S.owner !== ownerName || (S.group !== 'all' && S.group !== groupLabel))) {
+      if (S.view !== 'world' && S.owner !== 'all' && (S.owner !== ownerName || (S.group !== 'all' && S.group !== groupLabel))) {
         S.owner = ownerName;
         S.group = groupLabel;
       }

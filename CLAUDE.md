@@ -908,3 +908,17 @@ API가 아직 없던 시점이라 로컬 파일명을 바꿔 재업로드(`uploa
 - 옛 화면 대비: 접기 함수 `server/src/lib/infoSections.js`의 `foldInfo`를 `routes/characters.js`의 `replaceTree`와
   `PUT /:id`에서 부른다(들어온 `info`에 내용이 있으면 묶음으로 접음). 배포 2주 뒤부터 지워도 된다 — 두 곳의 `foldInfo` 호출만 빼면 됨.
 - 로컬 확인: `node .scratch/dev-sections.js seed` → 스크립트 → `node .scratch/dev-sections.js`(4324), 검사 `node .scratch/test-sections.js`.
+
+**2027.01.02 — 오너별 세계관 페이지 (Claude Code)**
+
+`docs/HANDOFF-sections-worlds.md`의 B. 로컬 커밋까지만(미배포). 배포하면 `oc_world_pages` 표는 부팅 때 저절로 생긴다(따로 돌릴 스크립트 없음).
+
+- 화면: `character.html`의 보기 상태가 `S.view`(`list`|`map`|`world`) 하나가 됨. 세계관 코드는 같은 파일의 "── 세계관 ──" 부분(상태는 `W`).
+  주소는 `?owner=하지&view=world`. 편집은 전부 초안(`W.draft`)에 있다가 "저장"에서 한꺼번에 보낸다(장 추가·순서·삭제 포함). 사진 파일만 고르는 즉시 올라간다.
+- 서버: `routes/worlds.js`, 본문 거르기 `lib/cleanHtml.js`(허용 목록으로 태그를 새로 써냄, `img`는 우리 R2 주소만). `r2.js`에 `deleteFolder`·`isPublicUrl` 추가.
+- **오너는 이름으로 잇는다**(`owner_name`, 외래 키 없음 — `oc_owners.id`는 트리 저장마다 바뀜). 화면에 오너 이름을 바꾸는 기능은 없다.
+  DB에서 직접 바꾸면 `oc_world_pages.owner_name`도 같이 바꿀 것. 안 바꿔도 지워지지는 않고 안 보일 뿐.
+- 편집기: 도구 줄 동작을 `public/assets/editor.js`로 빼서 글쓰기 화면과 같이 쓴다. 붙여넣기 정리·마크다운 바꾸기·사진(`attachRich`)은 세계관만 쓴다.
+- 알려진 한계: 본문에서 뺀 사진, 올린 뒤 저장하지 않은 사진 파일은 R2에 남는다. 장을 지우면 그 장 폴더(`images/worlds/{pid}/`)는 지우지만,
+  다른 장 본문이 그 폴더의 사진을 쓰고 있으면 남긴다. 폴더 지우기는 R2 목록 권한(ListObjects)이 필요한데 로컬에서는 확인 못 함 — 권한이 없으면 파일만 남고 로그에 찍힌다.
+- 로컬 확인: `node .scratch/dev-sections.js`(4324), API `node .scratch/test-worlds.js`, 화면 흐름 `.scratch/flow.js`, 캡처·글쓰기 비교 `node .scratch/shots.js <폴더>`.
