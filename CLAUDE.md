@@ -924,3 +924,8 @@ API가 아직 없던 시점이라 로컬 파일명을 바꿔 재업로드(`uploa
 - 쓰는 중에는 `<html>`에 `world-editing`이 붙어 왼쪽 아래 동물 버튼·연결 표시를 숨긴다. 도구 줄은 sticky이고, 폰 자판으로 보이는 화면이 밀리면
   `followViewport`가 `--vv-top`으로 따라 내린다(크롬에서 흉내 내 확인 · `node .scratch/kb.js <폴더>`. 실제 폰에서는 아직 확인 못 함).
 - 로컬 확인: `node .scratch/dev-sections.js`(4324), API `node .scratch/test-worlds.js`, 화면 흐름 `.scratch/flow.js`, 캡처·글쓰기 비교 `node .scratch/shots.js <폴더>`.
+
+**2027.01.02 (후속) — 지도 말풍선이 지도 칸 밖으로 잘리던 것 (Claude Code)**
+
+`character.html`의 `placeMapPop`이 말풍선을 연 뒤 자리를 잡는다: 구역의 세로 위치가 50% 이상이면 위로 열고(`.up`), 그래도 지도 칸을 넘는 만큼 안으로 민다(`--dx`·`--dy`).
+사람이 많으면 지도 칸 폭 안에서 줄을 바꾼다. 확인 `node .scratch/mappop.js <폴더>`(로컬 서버 4324 필요, 구역 전부 × 폭 1400·820·390). 로컬 커밋까지만(미배포).
