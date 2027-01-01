@@ -896,7 +896,7 @@ API가 아직 없던 시점이라 로컬 파일명을 바꿔 재업로드(`uploa
 
 **2027.01.01 — 캐릭터 설정 칸 통합 (Claude Code)**
 
-`docs/HANDOFF-sections-worlds.md`의 A. 로컬 커밋까지만(미배포, 운영 스크립트 미실행).
+`docs/HANDOFF-sections-worlds.md`의 A. **2027.01.01 배포 · 운영 스크립트 실행 완료**(21명 · 묶음 45개 · 건너뜀 0, 54명 전후 글·순서 같음 확인). 직전 DB 백업은 `server/data/shared.db.bak-20270101-before-sections`. B는 아직 시작 안 함.
 
 - 고정 칸 6개(`oc_characters.info_*`)를 없애고 전부 자유 설정 묶음(`oc_character_sections`) 한 종류로 합침. 모든 묶음이
   추가·삭제·이름 바꾸기·순서 바꾸기(▲ ▼) 가능. 제목이 `말투 예시`인 묶음만 보기에서 따옴표.
