@@ -4,6 +4,7 @@ const db = require('../db');
 const { requireApiKey } = require('../middleware/auth');
 const r2 = require('../lib/r2');
 const { portraitSizes, coverSizes } = require('../lib/characterImages');
+const { foldInfo } = require('../lib/infoSections');
 
 const router = express.Router();
 
@@ -99,14 +100,6 @@ function loadTree() {
       coverUrl: r2.toPublicUrl(c.cover_path, c.cover_updated_at),
       coverViewUrl: r2.toPublicUrl(c.cover_view_path, c.cover_updated_at),
       coverColor: c.cover_color || '',
-      info: {
-        look: c.info_look || '',
-        vibe: c.info_vibe || '',
-        speech: c.info_speech || '',
-        speechEx: c.info_speech_ex || '',
-        personality: c.info_personality || '',
-        habits: c.info_habits || '',
-      },
       customSections: sectionsByChar.get(c.id) || [],
     });
   }
@@ -156,13 +149,11 @@ const replaceTree = db.transaction((tree) => {
   const insertOwner = db.prepare('INSERT INTO oc_owners (name, code, sort_order) VALUES (?, ?, ?)');
   const insertSub = db.prepare('INSERT INTO oc_subgroups (owner_id, label, code, sort_order) VALUES (?, ?, ?, ?)');
   const insertChar = db.prepare(`INSERT INTO oc_characters
-    (public_code, subgroup_id, name, gender, is_couple, sort_order, note, info_look, info_vibe, info_speech, info_speech_ex, info_personality, info_habits)
-    VALUES (@publicCode, @subgroupId, @name, @gender, @isCouple, @sortOrder, @note, @look, @vibe, @speech, @speechEx, @personality, @habits)`);
+    (public_code, subgroup_id, name, gender, is_couple, sort_order, note)
+    VALUES (@publicCode, @subgroupId, @name, @gender, @isCouple, @sortOrder, @note)`);
   const updateChar = db.prepare(`UPDATE oc_characters SET
     public_code = @publicCode, subgroup_id = @subgroupId, name = @name, gender = @gender,
-    is_couple = @isCouple, sort_order = @sortOrder, note = @note, info_look = @look,
-    info_vibe = @vibe, info_speech = @speech, info_speech_ex = @speechEx,
-    info_personality = @personality, info_habits = @habits
+    is_couple = @isCouple, sort_order = @sortOrder, note = @note
     WHERE id = @id`);
   const deleteSections = db.prepare('DELETE FROM oc_character_sections WHERE character_id = ?');
   const insertSection = db.prepare('INSERT INTO oc_character_sections (character_id, title, content, sort_order) VALUES (?, ?, ?, ?)');
@@ -178,10 +169,10 @@ const replaceTree = db.transaction((tree) => {
   // ⚠ oc_characters에 칸을 더하면 여기 INSERT에도 넣어야 되돌리기 때 빠지지 않는다.
   const maxIssuedId = db.prepare("SELECT seq FROM sqlite_sequence WHERE name = 'oc_characters'").get()?.seq || 0;
   const restoreChar = db.prepare(`INSERT INTO oc_characters
-    (id, public_code, subgroup_id, name, gender, is_couple, sort_order, note, info_look, info_vibe, info_speech, info_speech_ex, info_personality, info_habits,
+    (id, public_code, subgroup_id, name, gender, is_couple, sort_order, note,
      portrait_path, portrait_updated_at, portrait_view_path, portrait_thumb_path,
      tagline, region, cover_path, cover_updated_at, cover_view_path, cover_color)
-    VALUES (@id, @publicCode, @subgroupId, @name, @gender, @isCouple, @sortOrder, @note, @look, @vibe, @speech, @speechEx, @personality, @habits,
+    VALUES (@id, @publicCode, @subgroupId, @name, @gender, @isCouple, @sortOrder, @note,
      @portraitPath, @portraitUpdatedAt, @portraitViewPath, @portraitThumbPath,
      @tagline, @region, @coverPath, @coverUpdatedAt, @coverViewPath, @coverColor)`);
   // url이 정확히 images/{folder}/{id}{suffix} 꼴일 때만 경로와 ?v= 값을 돌려준다.
@@ -215,7 +206,6 @@ const replaceTree = db.transaction((tree) => {
     (owner.subgroups || []).forEach((sub, si) => {
       const subId = insertSub.run(ownerId, sub.label, sub.code || null, si).lastInsertRowid;
       (sub.characters || []).forEach((ch, ci) => {
-        const info = ch.info || {};
         const fields = {
           publicCode: ch.publicCode || null,
           subgroupId: subId,
@@ -224,12 +214,6 @@ const replaceTree = db.transaction((tree) => {
           isCouple: ch.isCouple ? 1 : 0,
           sortOrder: ci,
           note: ch.note || null,
-          look: info.look || null,
-          vibe: info.vibe || null,
-          speech: info.speech || null,
-          speechEx: info.speechEx || null,
-          personality: info.personality || null,
-          habits: info.habits || null,
         };
 
         let charId;
@@ -246,7 +230,8 @@ const replaceTree = db.transaction((tree) => {
         keptCharIds.add(charId);
 
         deleteSections.run(charId);
-        (ch.customSections || []).forEach((sec, secIdx) => {
+        // info가 들어 있으면 고정 칸이 있던 옛 화면이 보낸 것 — 묶음으로 접어 넣는다(lib/infoSections.js).
+        foldInfo(ch.info, ch.customSections).sections.forEach((sec, secIdx) => {
           insertSection.run(charId, sec.title || '', sec.content || '', secIdx);
         });
       });
@@ -291,7 +276,6 @@ router.put('/:id', requireApiKey, (req, res) => {
   if (!existing) return res.status(404).json({ error: 'not_found' });
 
   const body = req.body || {};
-  const info = body.info || {};
   const newName = body.name != null ? String(body.name).trim() : existing.name;
   if (!newName) return res.status(400).json({ error: 'bad_request' });
   const taken = nameOwner(newName, id);
@@ -308,9 +292,7 @@ router.put('/:id', requireApiKey, (req, res) => {
   db.transaction(() => {
     db.prepare(`UPDATE oc_characters SET
       name = @name, gender = @gender, is_couple = @isCouple, note = @note,
-      tagline = @tagline, cover_color = @coverColor, region = @region,
-      info_look = @look, info_vibe = @vibe, info_speech = @speech, info_speech_ex = @speechEx,
-      info_personality = @personality, info_habits = @habits
+      tagline = @tagline, cover_color = @coverColor, region = @region
       WHERE id = @id`).run({
       id,
       name: newName,
@@ -320,18 +302,17 @@ router.put('/:id', requireApiKey, (req, res) => {
       tagline: body.tagline != null ? (String(body.tagline).trim() || null) : existing.tagline,
       coverColor: body.coverColor != null ? (body.coverColor || null) : existing.cover_color,
       region: body.region != null ? (body.region || null) : existing.region,
-      look: info.look ?? existing.info_look,
-      vibe: info.vibe ?? existing.info_vibe,
-      speech: info.speech ?? existing.info_speech,
-      speechEx: info.speechEx ?? existing.info_speech_ex,
-      personality: info.personality ?? existing.info_personality,
-      habits: info.habits ?? existing.info_habits,
     });
 
-    if (Array.isArray(body.customSections)) {
+    // info가 들어 있으면 고정 칸이 있던 옛 화면이 보낸 것 — 묶음으로 접어 넣는다(lib/infoSections.js).
+    // 묶음 없이 info만 왔으면 지금 저장된 묶음에 접는다.
+    const base = Array.isArray(body.customSections) ? body.customSections
+      : db.prepare('SELECT title, content FROM oc_character_sections WHERE character_id = ? ORDER BY sort_order').all(id);
+    const { sections, added } = foldInfo(body.info, base);
+    if (Array.isArray(body.customSections) || added.length) {
       db.prepare('DELETE FROM oc_character_sections WHERE character_id = ?').run(id);
       const insertSection = db.prepare('INSERT INTO oc_character_sections (character_id, title, content, sort_order) VALUES (?, ?, ?, ?)');
-      body.customSections.forEach((sec, i) => insertSection.run(id, sec.title || '', sec.content || '', i));
+      sections.forEach((sec, i) => insertSection.run(id, sec.title || '', sec.content || '', i));
     }
 
     renameRefs([[existing.name, newName]]);

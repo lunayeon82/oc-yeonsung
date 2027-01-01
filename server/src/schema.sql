@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS oc_characters (
   is_couple INTEGER NOT NULL DEFAULT 0,
   sort_order INTEGER NOT NULL DEFAULT 0,
   note TEXT,
+  -- info_*: 예전 고정 설정 칸. 더는 읽거나 쓰지 않는다(oc_character_sections로 옮김 — scripts/merge-info-into-sections.js). 되돌릴 근거로 남겨 둠.
   info_look TEXT,
   info_vibe TEXT,
   info_speech TEXT,
