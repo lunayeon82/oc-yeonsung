@@ -243,3 +243,17 @@ CREATE TABLE IF NOT EXISTS oc_combo_members (
   PRIMARY KEY (combo_id, character_name)
 );
 CREATE INDEX IF NOT EXISTS idx_oc_combo_members_combo ON oc_combo_members(combo_id);
+
+-- 오너별 세계관 페이지. 장(page) = 제목 + 본문(HTML, 저장할 때 lib/cleanHtml.js로 거름)이고 그 이상의 층은 없다.
+-- ⚠ oc_owners.id에 외래 키를 걸지 말 것: 캐릭터 트리를 저장할 때마다 오너 행이 새로 만들어지고 옛 행이
+--   지워져서(routes/characters.js replaceTree), CASCADE로 걸면 세계관이 통째로 지워진다. 오너 이름으로만 잇는다.
+CREATE TABLE IF NOT EXISTS oc_world_pages (
+  pid TEXT PRIMARY KEY,
+  owner_name TEXT NOT NULL,
+  title TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_oc_world_pages_owner ON oc_world_pages(owner_name, sort_order);

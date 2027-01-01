@@ -103,6 +103,18 @@
     reorderCombos: (order) => request('PUT', '/combos', { json: { order } }),
     deleteCombo: (id) => request('DELETE', `/combos/${id}`),
 
+    // 오너별 세계관 (장 = 제목 + 본문 HTML). updatedAt을 같이 보내면 그 사이 바뀌었을 때 409 'changed'.
+    listWorldPages: (owner) => request('GET', '/worlds', { query: { owner } }),
+    createWorldPage: (body) => request('POST', '/worlds', { json: body }),
+    updateWorldPage: (pid, body) => request('PUT', `/worlds/${pid}`, { json: body }),
+    reorderWorldPages: (owner, order) => request('PUT', '/worlds/order', { json: { owner, order } }),
+    deleteWorldPage: (pid, updatedAt) => request('DELETE', `/worlds/${pid}${updatedAt != null ? `?updatedAt=${updatedAt}` : ''}`),
+    uploadWorldImage: (pid, file) => {
+      const fd = new FormData();
+      fd.append('file', file);
+      return request('POST', `/worlds/${pid}/images`, { formData: fd });
+    },
+
     // 감정 에셋 (연성 글 본문의 <img="이름 감정"> 토큰이 가리키는 이미지)
     listEmotes: (charName) => request('GET', '/emotes', { query: { charName } }),
     uploadEmote: ({ file, thumb, charName, emotion, variant }) => {
