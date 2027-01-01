@@ -921,4 +921,6 @@ API가 아직 없던 시점이라 로컬 파일명을 바꿔 재업로드(`uploa
 - 편집기: 도구 줄 동작을 `public/assets/editor.js`로 빼서 글쓰기 화면과 같이 쓴다. 붙여넣기 정리·마크다운 바꾸기·사진(`attachRich`)은 세계관만 쓴다.
 - 알려진 한계: 본문에서 뺀 사진, 올린 뒤 저장하지 않은 사진 파일은 R2에 남는다. 장을 지우면 그 장 폴더(`images/worlds/{pid}/`)는 지우지만,
   다른 장 본문이 그 폴더의 사진을 쓰고 있으면 남긴다. 폴더 지우기는 R2 목록 권한(ListObjects)이 필요한데 로컬에서는 확인 못 함 — 권한이 없으면 파일만 남고 로그에 찍힌다.
+- 쓰는 중에는 `<html>`에 `world-editing`이 붙어 왼쪽 아래 동물 버튼·연결 표시를 숨긴다. 도구 줄은 sticky이고, 폰 자판으로 보이는 화면이 밀리면
+  `followViewport`가 `--vv-top`으로 따라 내린다(크롬에서 흉내 내 확인 · `node .scratch/kb.js <폴더>`. 실제 폰에서는 아직 확인 못 함).
 - 로컬 확인: `node .scratch/dev-sections.js`(4324), API `node .scratch/test-worlds.js`, 화면 흐름 `.scratch/flow.js`, 캡처·글쓰기 비교 `node .scratch/shots.js <폴더>`.

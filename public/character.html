@@ -750,12 +750,21 @@
   .wd-body img { display: block; width: 100%; height: auto; border-radius: 18px; }
   .wd-body figcaption { margin-top: 6px; font-size: 13px; line-height: 1.6; text-align: center; color: #7A6A99; }
 
+  /* 왼쪽 아래 동물 버튼(assets/personal-nav.js)이 글을 가리지 않게: 쓰는 중에는 바로 위 연결 표시까지 숨기고,
+     읽을 때는(폰처럼 쌓였을 때) 마지막 줄 아래에 버튼 높이(80px)와 조금 더 자리를 둔다. */
+  .world-editing .pn-btn, .world-editing .pn-popup, .world-editing .sync-badge { display: none; }
+  .cm-main.stacked:has(.wd-panel) { padding-bottom: 24px; } /* 판 바깥 여백은 personal-nav.js가 body에 200px을 준다 */
+  .stacked .wd-view { padding-bottom: 96px; }
+  /* 커서를 따라 스크롤될 때 커서가 도구 줄 밑에 들어가지 않게 */
+  .world-editing { scroll-padding-top: 130px; }
+
   /* 편집 */
   .wd-page-row { display: flex; align-items: center; gap: 2px; clear: both; margin-bottom: 10px; }
   .wd-page-row .cm-in { flex: 1; min-width: 0; margin-right: 6px; font-family: 'Jua', 'ko-font', sans-serif; font-size: 17px; }
   .wd-page-row .cm-mini { min-width: 44px; font-size: 14px; }
   .wd-toolbar {
-    position: sticky; top: 8px; z-index: 3;
+    /* --vv-top: 폰에서 자판이 올라와 보이는 화면이 밀린 만큼(wireWorld의 followViewport) */
+    position: sticky; top: calc(8px + var(--vv-top, 0px)); z-index: 3;
     display: flex; flex-wrap: wrap; gap: 2px;
     padding: 4px 6px; margin-bottom: 10px;
     border: 2px solid #E4DCEF; border-radius: 16px; background: #FFFFFF;
@@ -1649,6 +1658,7 @@ function renderWorld(animate = false) {
   col.hidden = !on;
   document.getElementById('cardCol').hidden = on;
   W.rich = null;
+  document.documentElement.classList.toggle('world-editing', on && !!W.draft);
   if (on) {
     col.innerHTML = `<article class="wd-panel cm-panel ${animate ? '' : 'still'}">${W.draft ? worldEditHtml() : worldViewHtml()}</article>`;
     if (W.draft) mountWorldEditor();
@@ -1670,7 +1680,7 @@ function worldViewHtml() {
   // 본문은 서버가 저장할 때 허용 목록으로 거른 HTML이다(server/src/lib/cleanHtml.js).
   return `<div class="wd-actions"><button type="button" class="cm-card-btn" data-wd="edit">편집</button></div>
     ${W.pages.length > 1 ? worldTabsHtml() : ''}
-    <div class="wd-body">${page.body || '<p class="cm-card-empty">이 장은 아직 비어 있어요.</p>'}</div>`;
+    <div class="wd-body wd-view">${page.body || '<p class="cm-card-empty">이 장은 아직 비어 있어요.</p>'}</div>`;
 }
 
 function worldEditHtml() {
@@ -1747,7 +1757,18 @@ function endWorldEdit() {
   W.dirty = false;
 }
 
+// 폰에서 자판이 올라오면 화면 전체가 아니라 "보이는 부분"(visualViewport)만 줄고 밀린다. sticky는 화면 전체
+// 기준이라 그대로 두면 도구 줄이 위로 밀려 나가므로, 밀린 만큼 내려 준다.
+function followViewport() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const sync = () => document.documentElement.style.setProperty('--vv-top', `${Math.max(0, Math.round(vv.offsetTop))}px`);
+  vv.addEventListener('resize', sync);
+  vv.addEventListener('scroll', sync);
+}
+
 function wireWorld() {
+  followViewport();
   const col = document.getElementById('worldCol');
   // 도구 버튼을 눌러도 본문의 커서·선택이 풀리지 않게 한다
   col.addEventListener('mousedown', (ev) => { if (ev.target.closest('.wd-toolbar button')) ev.preventDefault(); });
