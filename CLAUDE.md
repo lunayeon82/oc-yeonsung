@@ -893,3 +893,18 @@ API가 아직 없던 시점이라 로컬 파일명을 바꿔 재업로드(`uploa
   지도 풍경 그림은 webp(긴 변 1024, q80)로 바꿔 4.43MB → 1.86MB(원본 jpg는 `docs/character-map/map-assets/`에 그대로).
   6단계 원본 내려받기 `GET /api/characters/:id/portrait/download` · `/cover/download` — **지금은 누구나 받을 수 있음(키 없음)**,
   카드 편집의 "원본 내려받기"에 링크. 확인 `node .scratch/test-download.js`(7/7).
+
+**2027.01.01 — 캐릭터 설정 칸 통합 (Claude Code)**
+
+`docs/HANDOFF-sections-worlds.md`의 A. 로컬 커밋까지만(미배포, 운영 스크립트 미실행).
+
+- 고정 칸 6개(`oc_characters.info_*`)를 없애고 전부 자유 설정 묶음(`oc_character_sections`) 한 종류로 합침. 모든 묶음이
+  추가·삭제·이름 바꾸기·순서 바꾸기(▲ ▼) 가능. 제목이 `말투 예시`인 묶음만 보기에서 따옴표.
+- 기본 6개 빈 칸은 **묶음이 하나도 없는 캐릭터**를 편집할 때 깔린다(DB에는 안 넣음). 비운 채 저장하면 버린다.
+- 옮기기: `server/scripts/merge-info-into-sections.js`(인자 없이 미리 보기, `--apply`로 실행). `info_*` 값은 안 지우므로
+  **한 번만 돌릴 것** — 옮긴 뒤 화면에서 묶음을 지우거나 제목을 바꾸고 다시 돌리면 되살아난다.
+- 배포 순서: DB 백업 → push → **배포 직후 바로** 스크립트 `--apply`. 배포와 스크립트 사이에는 외형 등이 화면에 안 보이고,
+  그 사이에 캐릭터를 지웠다 되돌리면 그 캐릭터의 `info_*` 값을 잃는다.
+- 옛 화면 대비: 접기 함수 `server/src/lib/infoSections.js`의 `foldInfo`를 `routes/characters.js`의 `replaceTree`와
+  `PUT /:id`에서 부른다(들어온 `info`에 내용이 있으면 묶음으로 접음). 배포 2주 뒤부터 지워도 된다 — 두 곳의 `foldInfo` 호출만 빼면 됨.
+- 로컬 확인: `node .scratch/dev-sections.js seed` → 스크립트 → `node .scratch/dev-sections.js`(4324), 검사 `node .scratch/test-sections.js`.

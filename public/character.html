@@ -530,8 +530,8 @@
   .cm-acut-tools button { color: #B0455A; }
   .cm-acut-tools label:focus-within { outline: 2px solid #A58FC9; }
 
-  .cm-sec-edit-head { display: flex; gap: 6px; align-items: center; }
-  .cm-sec-edit-head .cm-in { flex: 1; font-family: 'Jua', 'ko-font', sans-serif; color: #8C76B3; }
+  .cm-sec-edit-head { display: flex; align-items: center; }
+  .cm-sec-edit-head .cm-in { flex: 1; min-width: 0; margin-right: 4px; font-family: 'Jua', 'ko-font', sans-serif; color: #8C76B3; }
   .cm-x {
     flex: none;
     width: 44px;
@@ -542,6 +542,17 @@
     color: #B0455A;
     font-size: 18px;
   }
+  .cm-sec-move {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #7A6A99;
+    font-size: 14px;
+  }
+  .cm-sec-move:disabled { opacity: .3; cursor: default; }
   .cm-edit-tools { display: flex; flex-wrap: wrap; gap: 8px; }
   .cm-dashed-btn {
     flex: 1 1 140px;
@@ -871,15 +882,20 @@
 <script src="assets/confirm-modal.js"></script>
 <script src="assets/map/haji-map.js"></script>
 <script>
-// ── 고정 설정 칸 (oc_characters.info_*) ──
-const INFO_LABELS = [
-  { key: 'look', label: '외형', ph: '키, 체형, 머리색, 눈색 등' },
-  { key: 'vibe', label: '인상', ph: '첫인상, 분위기' },
-  { key: 'speech', label: '말투', ph: '말투 특징, 어조' },
-  { key: 'speechEx', label: '말투 예시', ph: '대표적인 말투 예시 문장' },
-  { key: 'personality', label: '성격', ph: '성격, 성향' },
-  { key: 'habits', label: '습관/취향', ph: '자주 하는 행동, 좋아하는 것' }
+// ── 기본 설정 묶음 ──
+// 아직 묶음이 하나도 없는 캐릭터(새 캐릭터)를 편집하면 이 6개를 빈 칸으로 깔아 준다.
+// 저장된 뒤에는 다른 묶음과 똑같다 — 지우기·이름 바꾸기·순서 바꾸기 모두 된다.
+const DEFAULT_SECTIONS = [
+  { title: '외형', ph: '키, 체형, 머리색, 눈색 등' },
+  { title: '인상', ph: '첫인상, 분위기' },
+  { title: '말투', ph: '말투 특징, 어조' },
+  { title: '말투 예시', ph: '대표적인 말투 예시 문장' },
+  { title: '성격', ph: '성격, 성향' },
+  { title: '습관/취향', ph: '자주 하는 행동, 좋아하는 것' }
 ];
+const QUOTE_TITLE = '말투 예시'; // 이 제목의 묶음은 보기 화면에서 따옴표를 붙인다
+const defaultSection = (title) => DEFAULT_SECTIONS.find(s => s.title === title.trim());
+const sectionPlaceholder = (title) => defaultSection(title)?.ph || '내용';
 const GENDER_MAP = { 0: '남성', 1: '여성' };
 const COUPLE_MAP = { 0: '솔로', 1: '커플' };
 const DEFAULT_COVER = '#D5CDE9';
@@ -1478,14 +1494,10 @@ async function onMapClick(ev) {
 // ── 캐릭터 카드 (보기) ──
 function cardFields(e) {
   const c = e.c;
-  const info = c.info || {};
   const fields = [];
   if (c.tagline) fields.push({ title: '한 줄 소개', text: c.tagline });
-  for (const item of INFO_LABELS) {
-    if (info[item.key]) fields.push({ title: item.label, text: info[item.key], quote: item.key === 'speechEx' });
-  }
   for (const sec of (c.customSections || [])) {
-    if (sec.title || sec.content) fields.push({ title: sec.title || '', text: sec.content || '' });
+    if (sec.title || sec.content) fields.push({ title: sec.title || '', text: sec.content || '', quote: sec.title === QUOTE_TITLE && !!sec.content });
   }
   const inCombos = S.combos.filter(cb => (cb.members || []).includes(c.name)).map(cb => cb.name);
   if (inCombos.length) fields.push({ title: '들어 있는 조합', text: inCombos.join(' · ') });
@@ -1568,7 +1580,7 @@ function startEdit() {
   const e = S.byId.get(S.sel);
   if (!e) return;
   const c = e.c;
-  const info = c.info || {};
+  const sections = (c.customSections || []).map(s => ({ title: s.title || '', content: s.content || '' }));
   S.edit = {
     id: c.id,
     name: c.name || '',
@@ -1580,8 +1592,7 @@ function startEdit() {
     region: c.region || '',
     owner: e.owner.name,
     group: e.sub.label,
-    info: Object.fromEntries(INFO_LABELS.map(it => [it.key, info[it.key] || ''])),
-    sections: (c.customSections || []).map(s => ({ title: s.title || '', content: s.content || '' })),
+    sections: sections.length ? sections : DEFAULT_SECTIONS.map(s => ({ title: s.title, content: '' })),
     portraitFile: null,     // 새로 고른 A컷 파일
     portraitPreview: null,  // 그 파일의 미리보기 주소(objectURL)
     portraitDelete: false,  // A컷 지우기
@@ -1666,18 +1677,15 @@ function editCardHtml(e, anim) {
           <h3>한 줄 소개</h3>
           <input class="cm-in" data-f="tagline" value="${esc(d.tagline)}" placeholder="이 캐릭터를 한 줄로" maxlength="200">
         </div>
-        ${INFO_LABELS.map(it => `
-          <div class="cm-field">
-            <h3>${esc(it.label)}</h3>
-            <textarea class="cm-in" data-f="info" data-key="${it.key}" placeholder="${esc(it.ph)}" rows="2">${esc(d.info[it.key])}</textarea>
-          </div>`).join('')}
         ${d.sections.map((s, i) => `
           <div class="cm-field">
             <div class="cm-sec-edit-head">
               <input class="cm-in small" data-f="sec-title" data-i="${i}" value="${esc(s.title)}" placeholder="항목 이름">
+              <button type="button" class="cm-sec-move" data-act="sec-up" data-i="${i}" aria-label="이 항목 위로" ${i === 0 ? 'disabled' : ''}>▲</button>
+              <button type="button" class="cm-sec-move" data-act="sec-down" data-i="${i}" aria-label="이 항목 아래로" ${i === d.sections.length - 1 ? 'disabled' : ''}>▼</button>
               <button type="button" class="cm-x" data-act="sec-del" data-i="${i}" aria-label="이 항목 지우기">×</button>
             </div>
-            <textarea class="cm-in" data-f="sec-content" data-i="${i}" placeholder="내용" rows="3">${esc(s.content)}</textarea>
+            <textarea class="cm-in" data-f="sec-content" data-i="${i}" placeholder="${esc(sectionPlaceholder(s.title))}" rows="3">${esc(s.content)}</textarea>
           </div>`).join('')}
         <div class="cm-edit-tools">
           <button type="button" class="cm-dashed-btn" data-act="sec-add">+ 내용 추가하기</button>
@@ -1719,8 +1727,10 @@ function onCardInput(ev) {
       syncCoverPreview();
       break;
     }
-    case 'info': d.info[el.dataset.key] = el.value; break;
-    case 'sec-title': d.sections[Number(el.dataset.i)].title = el.value; break;
+    case 'sec-title':
+      d.sections[Number(el.dataset.i)].title = el.value;
+      document.querySelector(`#cardCol [data-f="sec-content"][data-i="${el.dataset.i}"]`).placeholder = sectionPlaceholder(el.value);
+      break;
     case 'sec-content': d.sections[Number(el.dataset.i)].content = el.value; break;
     default: return;
   }
@@ -1846,12 +1856,42 @@ async function onCardClick(ev) {
     case 'sec-del':
       d.sections.splice(Number(btn.dataset.i), 1);
       markDirty();
-      return renderCard();
+      return renderCardInPlace();
+    case 'sec-up': return moveSection(Number(btn.dataset.i), -1);
+    case 'sec-down': return moveSection(Number(btn.dataset.i), 1);
     case 'import-toggle':
       d.importOpen = !d.importOpen;
       return renderCard();
     case 'import-go': return importFormat();
   }
+}
+
+// 카드를 다시 그리되 스크롤 위치는 그대로 둔다(PC에서는 카드 안쪽이 스크롤된다).
+function renderCardInPlace() {
+  const top = document.querySelector('#cardCol .cm-card')?.scrollTop || 0;
+  renderCard();
+  const card = document.querySelector('#cardCol .cm-card');
+  if (card) card.scrollTop = top;
+  return card;
+}
+
+// 묶음 순서 ▲ ▼. 저장은 "저장" 버튼에서. 누른 버튼이 화면의 같은 높이에 남게 해서 이어서 누를 수 있게 한다.
+function moveSection(i, dir) {
+  const list = S.edit.sections;
+  const j = i + dir;
+  if (j < 0 || j >= list.length) return;
+  const find = (act, n) => document.querySelector(`#cardCol [data-act="${act}"][data-i="${n}"]`);
+  const act = dir < 0 ? 'sec-up' : 'sec-down';
+  const before = find(act, i).getBoundingClientRect().top;
+  [list[i], list[j]] = [list[j], list[i]];
+  markDirty();
+  const card = renderCardInPlace();
+  const btn = find(act, j);
+  const shift = btn.getBoundingClientRect().top - before;
+  if (card.scrollHeight > card.clientHeight + 1) card.scrollTop += shift;
+  else window.scrollBy({ top: shift, behavior: 'instant' });
+  // 맨 끝에 닿아 꺼진 버튼이면 반대쪽 버튼에 포커스를 둔다.
+  (btn.disabled ? find(dir < 0 ? 'sec-down' : 'sec-up', j) : btn).focus({ preventScroll: true });
 }
 
 // 다른 캐릭터의 항목 이름만 빈 칸으로 가져온다(예전 상세 편집의 "양식 가져오기"와 같음).
@@ -1897,16 +1937,15 @@ async function saveEdit() {
   if (taken) { showToast(nameTakenMsg(taken)); return false; }
   const renamed = name !== e.c.name;
 
-  const info = Object.fromEntries(INFO_LABELS.map(it => [it.key, (d.info[it.key] || '').trim()]));
   const customSections = d.sections
     .map(s => ({ title: s.title.trim(), content: s.content.trim() }))
-    .filter(s => s.title || s.content);
+    .filter(s => s.content || (s.title && !defaultSection(s.title))); // 기본 6개는 내용이 비면 버린다
   const moving = d.owner !== e.owner.name || d.group !== e.sub.label;
   const coverColor = normalizeColor(d.coverColor);
   if (coverColor === null) { showToast('배경 색은 #RRGGBB 꼴로 적어주세요 (예: #D5CDE9)'); return false; }
   // 사는 구역은 지도가 있는 오너일 때만 남긴다(지도 없는 오너로 옮기면 비움).
   const region = mapFor(d.owner) ? d.region : '';
-  const fields = { name, gender: d.gender, isCouple: d.isCouple, note: d.note.trim(), tagline: d.tagline.trim(), coverColor, region, info, customSections };
+  const fields = { name, gender: d.gender, isCouple: d.isCouple, note: d.note.trim(), tagline: d.tagline.trim(), coverColor, region, customSections };
 
   S.busy = true;
   setCardBusy(true);
