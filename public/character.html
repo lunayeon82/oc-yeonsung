@@ -639,6 +639,11 @@
   .mp-lw.coast {
     filter: drop-shadow(2px 0 0 #FFFBF0) drop-shadow(-2px 0 0 #FFFBF0) drop-shadow(0 2px 0 #FFFBF0) drop-shadow(0 -2px 0 #FFFBF0) drop-shadow(0 6px 0 rgba(50,90,120,.22));
   }
+  /* 그림 없는 땅을 고르면 이름표와 같은 노란 테두리(그림 있는 땅은 그림이 밝아지는 것으로 충분하다) */
+  .mp-lw.coast.lit {
+    filter: drop-shadow(3px 0 0 #F7D866) drop-shadow(-3px 0 0 #F7D866) drop-shadow(0 3px 0 #F7D866) drop-shadow(0 -3px 0 #F7D866) drop-shadow(0 6px 0 rgba(50,90,120,.22));
+  }
+  .mp-lw.lit:not(.coast) .mp-land { border: 5px solid #F7D866 !important; }
   .mp-land { position: absolute; inset: 0; box-sizing: border-box; overflow: hidden; }
   .mp-img {
     position: absolute; inset: -8%; background-size: cover; background-position: center;
@@ -728,7 +733,18 @@
   #mapRegionModal { background: rgba(0,0,0,.28); backdrop-filter: none; }
   #mapRegionModal .cm-in { background: #fff; }
   @media (min-width: 1100px) { #mapRegionModal { justify-content: flex-end; padding-right: max(40px, calc((100vw - 1320px) / 2)); } } /* 지도 대신 카드 위에 */
-  @media (max-width: 640px) { #mapRegionModal { align-items: flex-end; padding: 12px; } #mapRegionModal .modal { max-height: 56vh; } }
+  /* 폰: 창을 아래에 붙이고 낮게(이름을 칸 왼쪽에) 만들어 지도가 위로 보이게. 화면이 더 낮으면 안에서 스크롤되고 "확인"은 늘 보인다. */
+  @media (max-width: 640px) {
+    #mapRegionModal { align-items: flex-end; padding: 12px; }
+    #mapRegionModal .modal { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); padding: 16px 18px 0; }
+    #mapRegionModal .modal-ribbon { display: none; }
+    #mapRegionModal h3 { margin-bottom: 10px; }
+    #mapRegionModal .modal-field { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; margin-bottom: 8px; }
+    #mapRegionModal .modal-field > * { grid-column: 2; }
+    #mapRegionModal .modal-field > .modal-label { grid-column: 1; margin: 0; }
+    #mapRegionModal .modal-actions { position: sticky; bottom: 0; margin: 0 -18px; padding: 8px 18px 14px; background: #f7f2ec; }
+    #mapRegionModal .modal-save { min-height: 44px; padding: 8px 22px; }
+  }
   @keyframes mp-kb { from { transform: scale(1); } to { transform: scale(1.14) translate(2%, -2%); } }
   @keyframes mp-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
   @keyframes mp-fall { from { top: -6%; transform: translateX(0) rotate(0); } to { top: 106%; transform: translateX(40px) rotate(320deg); } }
@@ -1535,7 +1551,7 @@ function mapContext() {
 
 // 색을 바탕 크림색 쪽으로 옅게
 function paleColor(hex) {
-  const mix = (i, to) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.4 + to * 0.6);
+  const mix = (i, to) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.7 + to * 0.3);
   return `rgb(${mix(1, 255)}, ${mix(3, 251)}, ${mix(5, 240)})`;
 }
 
@@ -1629,8 +1645,11 @@ function updateMapSel() {
     const key = el.dataset.land;
     const on = key === region;
     const photo = el.querySelector('.mp-img');
-    // 그림 없는 땅: 고른 구역은 제 색, 나머지는 옅게(그림의 불투명도를 대신한다)
-    if (!photo && !lands) el.querySelector('.mp-land').style.backgroundColor = on ? def.regions[key].color : paleColor(def.regions[key].color);
+    // 그림 없는 땅: 고른 구역은 제 색 + 노란 테두리, 나머지는 조금 옅게(그림의 불투명도를 대신한다)
+    if (!photo && !lands) {
+      el.querySelector('.mp-land').style.backgroundColor = on ? def.regions[key].color : paleColor(def.regions[key].color);
+      el.classList.toggle('lit', on);
+    }
     if (el.dataset.fixed) { // 오윈 중앙 원: 크기는 그대로, 밝기만
       if (photo) photo.style.opacity = on ? '.95' : '.6';
       return;

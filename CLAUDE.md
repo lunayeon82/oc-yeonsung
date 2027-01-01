@@ -941,6 +941,7 @@ API가 아직 없던 시점이라 로컬 파일명을 바꿔 재업로드(`uploa
 - 서버 `routes/maps.js`. 흩날림 종류(`FLAKES`)와 하지의 대륙 구역 키(`CODE_MAPS`)는 프론트 파일과 **양쪽을 같이** 고쳐야 한다.
 - 화면은 `character.html`의 "── 지도 고치기 ──"(초안 `S.mapEdit`). 저장을 눌러야 서버로 간다(새 지도도). 카드 편집과 동시에 열리지 않는다.
 - 지도를 없애도 캐릭터의 `region`은 남는다. 지도 없는 동안 카드를 저장해도 안 지워지게 `saveEdit`를 고쳤다(다른 오너로 옮길 때만 비움).
+- 그림 없는 땅: 안 고른 구역은 크림색 30%를 섞고(`paleColor`), 고른 구역은 제 색 + 노란 테두리(`.lit`). 그림 있는 땅에는 안 걸린다.
 - `지도 고치기` 글자는 지도 칸과 겹치지 않게 위쪽 여백에 둔다 — 겹치면 브라우저가 땅 가장자리를 미세하게 다르게 칠한다.
 - 확인: 하지 지도 전후 비교 `node .scratch/mapcmp.js <이름>` → `node .scratch/mapcmp.js diff <전> <후>`, 화면 흐름 · 캡처 `node .scratch/mapedit.js <폴더>`,
   API `node .scratch/test-maps.js`, 세계관 `node .scratch/runflow.js`(모두 로컬 서버 4324 필요). 실제 R2 올리기 · 폴더 지우기는 로컬에서 확인 못 함.
