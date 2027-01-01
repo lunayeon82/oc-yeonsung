@@ -911,7 +911,7 @@ API가 아직 없던 시점이라 로컬 파일명을 바꿔 재업로드(`uploa
 
 **2027.01.02 — 오너별 세계관 페이지 (Claude Code)**
 
-`docs/HANDOFF-sections-worlds.md`의 B. 로컬 커밋까지만(미배포). 배포하면 `oc_world_pages` 표는 부팅 때 저절로 생긴다(따로 돌릴 스크립트 없음).
+`docs/HANDOFF-sections-worlds.md`의 B. **2027.01.02 배포 완료**(`4697a79`). `oc_world_pages` 표는 부팅 때 저절로 생겼다(따로 돌릴 스크립트 없음). 실제 R2 사진 올리기·장 삭제 때 파일 정리, 실제 폰 자판은 아직 확인 전.
 
 - 화면: `character.html`의 보기 상태가 `S.view`(`list`|`map`|`world`) 하나가 됨. 세계관 코드는 같은 파일의 "── 세계관 ──" 부분(상태는 `W`).
   주소는 `?owner=하지&view=world`. 편집은 전부 초안(`W.draft`)에 있다가 "저장"에서 한꺼번에 보낸다(장 추가·순서·삭제 포함). 사진 파일만 고르는 즉시 올라간다.
