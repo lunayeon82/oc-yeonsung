@@ -967,6 +967,7 @@
 <script src="assets/personal-nav.js"></script>
 <script src="assets/api.js"></script>
 <script src="assets/confirm-modal.js"></script>
+<script src="assets/map/flower-template.js"></script>
 <script src="assets/map/haji-map.js"></script>
 <script src="assets/editor.js"></script>
 <script>
@@ -1494,20 +1495,20 @@ function renderMap() {
   col.hidden = !ctx;
   app.classList.toggle('with-map', !!ctx);
   if (!ctx) { col.innerHTML = ''; updateLayout(); return; }
-  const { def, world, W, people } = ctx;
+  const { def, W, people } = ctx;
   const [mw, mh] = W.size;
   const img = (file, extra = '') => `<div class="mp-img" style="background-image: url('${def.img(file)}'); ${extra}"></div>`;
   let lands = '';
 
-  if (world === 'owin') {
+  if (W.template === 'flower') {
     const circ = (r) => `left: ${W.circles.center[0]}%; top: ${W.circles.center[1]}%; width: ${(r * 2 / mw * 100).toFixed(2)}%; height: ${(r * 2 / mh * 100).toFixed(2)}%; transform: translate(-50%, -50%);`;
     lands += `<div class="mp-lw" style="${circ(W.circles.paving)} z-index: 0;"><div class="mp-land" style="border-radius: 50%; border: 6px solid #A39478; background-color: #D8CCB3; box-shadow: 0 7px 0 rgba(50,90,120,.25), inset 0 0 0 4px #EDE4CF, inset 0 0 0 6px #A39478; background-image: radial-gradient(ellipse at center, rgba(110,96,72,.22) 0 38%, transparent 42%), radial-gradient(ellipse at center, rgba(255,250,235,.35) 0 38%, transparent 42%); background-size: 20px 13px, 20px 13px; background-position: 0 0, 10px 6.5px;"></div></div>`;
     for (const p of W.petals) {
       const g = mapPoly(p.pts, mw, mh);
-      lands += `<div class="mp-lw coast" data-land="${p.key}" data-base="1" style="${g.box}"><div class="mp-land" style="${g.clip} background-color: ${p.color};">${img(def.regions[p.key].img)}</div></div>`;
+      lands += `<div class="mp-lw coast" data-land="${p.key}" data-base="1" style="${g.box}"><div class="mp-land" style="${g.clip} background-color: ${def.regions[p.key].color};">${img(def.regions[p.key].img)}</div></div>`;
     }
     lands += `<div class="mp-lw" style="${circ(W.circles.wall)} z-index: 3;"><div class="mp-land" style="border-radius: 50%; border: 3px solid #C9B58F; background-color: #EFE3CC; box-shadow: 0 6px 0 rgba(50,90,120,.22); background-image: repeating-radial-gradient(circle, transparent 0 11px, rgba(150,125,85,.28) 11px 12px);"></div></div>`;
-    lands += `<div class="mp-lw" data-land="c" data-fixed="1" style="${circ(W.circles.middle)} z-index: 3;"><div class="mp-land" style="border-radius: 50%; border: 3px solid #FFFBF0; background-color: #F6B7C6; box-shadow: 0 0 0 4px rgba(255,255,255,.35), 0 6px 0 rgba(50,90,120,.22);">${img(def.regions.c.img)}</div></div>`;
+    lands += `<div class="mp-lw" data-land="c" data-fixed="1" style="${circ(W.circles.middle)} z-index: 3;"><div class="mp-land" style="border-radius: 50%; border: 3px solid #FFFBF0; background-color: ${def.regions.c.color}; box-shadow: 0 0 0 4px rgba(255,255,255,.35), 0 6px 0 rgba(50,90,120,.22);">${img(def.regions.c.img)}</div></div>`;
   } else {
     for (const l of W.lands) {
       const g = mapPoly(l.pts, mw, mh);
@@ -1550,7 +1551,8 @@ function updateMapSel() {
   const col = document.getElementById('mapCol');
   const ctx = mapContext();
   if (!col || !ctx || col.hidden) return;
-  const { def, world, people } = ctx;
+  const { def, W, people } = ctx;
+  const lands = W.template === 'lands';
   const cur = people.find(e => e.c.id === S.sel) || null;
   const region = cur ? cur.c.region : null;
 
@@ -1564,8 +1566,8 @@ function updateMapSel() {
     }
     const base = Number(el.dataset.base);
     el.style.zIndex = String(on ? base + 1 : base);
-    el.style.transform = `scale(${on ? (world === 'nimo' ? 1.05 : 1.04) : 1})`;
-    if (photo) photo.style.opacity = on ? '.95' : (def.regions[key]?.minor ? '.6' : (world === 'nimo' ? '.35' : '.3'));
+    el.style.transform = `scale(${on ? (lands ? 1.05 : 1.04) : 1})`;
+    if (photo) photo.style.opacity = on ? '.95' : (def.regions[key]?.minor ? '.6' : (lands ? '.35' : '.3'));
   });
 
   col.querySelectorAll('.mp-spot').forEach(spot => {
@@ -1590,7 +1592,7 @@ function updateMapSel() {
   placeMapPop();
 
   // 흩날림: 고른 캐릭터가 사는 구역의 색으로 14조각
-  const fl = region ? def.regions[region]?.fl : null;
+  const fl = region ? MapTemplates.flakeOf(def.regions[region]) : null;
   const flakeKey = fl ? region : '';
   if (col.dataset.flakes !== flakeKey) {
     col.dataset.flakes = flakeKey;

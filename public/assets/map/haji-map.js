@@ -1,20 +1,21 @@
 // 하지네 주민 지도 정의 (전역 window.HajiMap). 값은 전부 docs/character-map/mock/Characters.dc.html에서 옮겼다.
-// 지도는 DB가 아니라 이 정적 파일에 둔다. 캐릭터가 사는 구역만 oc_characters.region에 키로 저장된다.
+// 이 파일이 기본값이다. 화면의 "지도 고치기"로 바꾼 값은 DB(oc_owner_maps)에 있고, 있으면 이 값을 덮어쓴다(owner-maps.js).
+// 구역 키(c n e s w L W …)는 oc_characters.region이 가리키므로 바꾸지 말 것.
 //
 // 나중에 다른 오너도 지도를 가질 수 있게 window.OwnerMaps[오너 이름] = 지도 정의 꼴로 등록한다.
 // character.html은 오너 이름으로 이 표를 찾아서, 있으면 "목록 | 지도" 스위치를 보여 준다.
 (function () {
   const IMG = 'assets/map/';
 
-  // 구역 표. fl = 흩날림 [색, 너비, 높이] (없으면 null)
+  // 구역 표. color = 땅 색, flake = 흩날림 종류(flower-template.js의 flakes)
   const regions = {
-    c: { label: '중앙 · 오윈', world: 'owin', img: 'center.webp', fl: ['#F7B6C8', 10, 7] },
-    n: { label: '북 · 버티', world: 'owin', img: 'north.webp', fl: ['#FFFFFF', 7, 7] },
-    e: { label: '동 · 블라이스', world: 'owin', img: 'east.webp', fl: ['#F0702E', 11, 8] },
-    s: { label: '남 · 루세르', world: 'owin', img: 'south.webp', fl: ['#6FB7F5', 6, 8] },
-    w: { label: '서 · 다누', world: 'owin', img: 'west.webp', fl: ['#F4F08A', 9, 6] },
-    L: { label: '린드홀', world: 'nimo', img: 'lindhol.webp', img2: 'bergent.webp', fl: null },
-    W: { label: '웨스트런드', world: 'nimo', img: 'westlund.webp', fl: null },
+    c: { label: '중앙 · 오윈', world: 'owin', color: '#F6B7C6', img: 'center.webp', flake: 'petal', flakeColor: '#F7B6C8' },
+    n: { label: '북 · 버티', world: 'owin', color: '#C9BEEA', img: 'north.webp', flake: 'snow', flakeColor: '#FFFFFF' },
+    e: { label: '동 · 블라이스', world: 'owin', color: '#F5A866', img: 'east.webp', flake: 'leaf', flakeColor: '#F0702E' },
+    s: { label: '남 · 루세르', world: 'owin', color: '#9FD9C8', img: 'south.webp', flake: 'drop', flakeColor: '#6FB7F5' },
+    w: { label: '서 · 다누', world: 'owin', color: '#CFE07A', img: 'west.webp', flake: 'petal', flakeColor: '#F4F08A', flakeSize: [9, 6] },
+    L: { label: '린드홀', world: 'nimo', img: 'lindhol.webp', img2: 'bergent.webp' },
+    W: { label: '웨스트런드', world: 'nimo', img: 'westlund.webp' },
     // 사는 캐릭터가 없는 니모의 나라들: 땅 그림과 작은 이름표만(핀 없음)
     N: { label: '누르비크', world: 'nimo', img: 'nurvik.webp', minor: true },
     C: { label: '센트리아', world: 'nimo', img: 'centria.webp', minor: true },
@@ -23,32 +24,13 @@
     H: { label: '하프나르', world: 'nimo', img: 'hafnar.webp', minor: true },
   };
 
-  // ── 오윈: 가운데 원(돌바닥 · 성벽 · 중앙) + 네 방향 꽃잎 ──
-  const CX = 537, CY = 463;
-  const petal = [[-197, -333], [-147, -378], [-107, -413], [-37, -423], [23, -418], [83, -403], [138, -388], [173, -353], [218, -313], [225, -268], [203, -238], [173, -208], [148, -173], [110, -150], [-110, -150], [-147, -193], [-187, -228], [-212, -273], [-209, -308]];
-  const turn = {
-    n: (q) => [CX + q[0], CY + q[1]],
-    s: (q) => [CX - q[0], CY - q[1]],
-    w: (q) => [CX + q[1] * 1.15, CY + q[0]],
-    e: (q) => [CX - q[1] * 1.15, CY - q[0]],
-  };
-  const owin = {
-    size: [1080, 936],
-    aspect: '1080 / 936',
-    petals: ['n', 'e', 's', 'w'].map((key) => ({
-      key,
-      pts: petal.map(turn[key]),
-      color: { n: '#C9BEEA', s: '#9FD9C8', w: '#CFE07A', e: '#F5A866' }[key],
-    })),
-    circles: { center: [49.72, 49.47], paving: 292, wall: 196, middle: 126 },
-    // 이름표·핀 위치(지도 칸 기준 %)
-    spots: [['n', 50, 18], ['w', 19.5, 49.5], ['c', 49.7, 49.5], ['e', 80.5, 49.5], ['s', 50, 81.5]],
-    minorLabels: [],
-  };
+  // ── 오윈: 공용 꽃잎 틀(flower-template.js) ──
+  const owin = { ...window.MapTemplates.flower };
 
   // ── 니모: 대륙 다각형(좌표 기준 1672×941). 칸 비율은 시안대로 1672 / 1040 ──
   const BO = '#B9CC9A', OR = '#AEB8DF', TE = '#EBC79C', VE = '#DCE5EA';
   const nimo = {
+    template: 'lands',
     size: [1672, 941],
     aspect: '1672 / 1040',
     lands: [
@@ -72,7 +54,7 @@
 
   const HajiMap = {
     owner: '하지',
-    ribbon: '하지네', // 지도 위 리본 글자(고정)
+    ribbon: '하지네', // 지도 위 리본 글자
     img: (file) => IMG + file,
     regions,
     worlds: { owin, nimo },
