@@ -257,3 +257,13 @@ CREATE TABLE IF NOT EXISTS oc_world_pages (
   updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_oc_world_pages_owner ON oc_world_pages(owner_name, sort_order);
+
+-- 오너별 지도 설정. settings는 JSON(모양은 routes/maps.js 참고). 지도 모양(틀 · 좌표)은 public/assets/map/의 코드에 있고
+-- 여기에는 화면에서 고친 값(리본 · 구역 이름 · 색 · 그림 · 흩날림)만 둔다. 세계관처럼 오너는 이름으로만 잇는다(위 ⚠ 참고).
+CREATE TABLE IF NOT EXISTS oc_owner_maps (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  owner_name TEXT NOT NULL UNIQUE,
+  ribbon TEXT,
+  settings TEXT NOT NULL DEFAULT '{}',
+  updated_at INTEGER NOT NULL
+);

@@ -22,6 +22,7 @@
     K: { label: '코랄리스', world: 'nimo', img: 'coralis.webp', minor: true },
     T: { label: '카르디아', world: 'nimo', img: 'cardia.webp', minor: true },
     H: { label: '하프나르', world: 'nimo', img: 'hafnar.webp', minor: true },
+    B: { label: '베르겐트', world: 'nimo', minor: true }, // 린드홀 땅 오른쪽 그림(img2)의 이름표. 따로 된 땅은 아니다
   };
 
   // ── 오윈: 공용 꽃잎 틀(flower-template.js) ──
@@ -48,14 +49,14 @@
       [null, VE, [[72, 595], [100, 578], [133, 575], [128, 598], [90, 608]]],
     ].map(([key, color, pts]) => ({ key, color, pts })),
     spots: [['L', 52.6, 20], ['W', 73, 36]],
-    // 사는 사람이 없는 나라 이름표(좁은 칸에서는 숨김). 베르겐트는 린드홀 땅 오른쪽 그림의 이름.
-    minorLabels: [['베르겐트', 67, 11], ['누르비크', 19, 31], ['센트리아', 87.5, 34], ['코랄리스', 88.5, 80], ['카르디아', 54, 72], ['하프나르', 13.5, 73]],
+    // 사는 사람이 없는 나라 이름표 자리(좁은 칸에서는 숨김). 이름은 위 regions에 있다.
+    minorLabels: [['B', 67, 11], ['N', 19, 31], ['C', 87.5, 34], ['K', 88.5, 80], ['T', 54, 72], ['H', 13.5, 73]],
   };
 
   const HajiMap = {
     owner: '하지',
     ribbon: '하지네', // 지도 위 리본 글자
-    img: (file) => IMG + file,
+    img: (file) => (/^(https?|blob):/.test(file) ? file : IMG + file), // 화면에서 올린 그림은 주소가 통째로 온다
     regions,
     worlds: { owin, nimo },
     // 어떤 그룹이 어느 세계인지: 게임즈 = 니모, 나머지(응애 · 으른) = 오윈

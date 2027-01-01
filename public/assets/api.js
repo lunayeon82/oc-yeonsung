@@ -115,6 +115,18 @@
       return request('POST', `/worlds/${pid}/images`, { formData: fd });
     },
 
+    // 오너별 지도 설정. 기본값(assets/map/)에서 바꾼 값만 들어 있다. 값을 null로 보내면 기본값으로 돌아간다.
+    listMaps: () => request('GET', '/maps'),
+    saveMap: (owner, patch) => request('PUT', `/maps/${encodeURIComponent(owner)}`, { json: patch }),
+    deleteMap: (owner) => request('DELETE', `/maps/${encodeURIComponent(owner)}`),
+    uploadMapImage: (owner, key, file) => {
+      const fd = new FormData();
+      fd.append('file', file);
+      return request('POST', `/maps/${encodeURIComponent(owner)}/regions/${key}/image`, { formData: fd });
+    },
+    // toDefault: 그림을 없애는 대신 코드 파일의 기본 그림으로 돌린다
+    deleteMapImage: (owner, key, toDefault) => request('DELETE', `/maps/${encodeURIComponent(owner)}/regions/${key}/image${toDefault ? '?default=1' : ''}`),
+
     // 감정 에셋 (연성 글 본문의 <img="이름 감정"> 토큰이 가리키는 이미지)
     listEmotes: (charName) => request('GET', '/emotes', { query: { charName } }),
     uploadEmote: ({ file, thumb, charName, emotion, variant }) => {

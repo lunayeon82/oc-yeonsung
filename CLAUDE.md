@@ -929,3 +929,18 @@ API가 아직 없던 시점이라 로컬 파일명을 바꿔 재업로드(`uploa
 
 `character.html`의 `placeMapPop`이 말풍선을 연 뒤 자리를 잡는다: 구역의 세로 위치가 50% 이상이면 위로 열고(`.up`), 그래도 지도 칸을 넘는 만큼 안으로 민다(`--dx`·`--dy`).
 사람이 많으면 지도 칸 폭 안에서 줄을 바꾼다. 확인 `node .scratch/mappop.js <폴더>`(로컬 서버 4324 필요, 구역 전부 × 폭 1400·820·390). 로컬 커밋까지만(미배포).
+
+**2027.01.02 (후속2) — 지도 고치기 + 꽃잎 틀 공용화 (Claude Code)**
+
+`docs/HANDOFF-map-edit.md`. 로컬 커밋까지만(미배포). 배포하면 `oc_owner_maps` 표는 부팅 때 저절로 생긴다(따로 돌릴 스크립트 없음).
+
+- **지도 정의가 세 파일로 나뉨**(`public/assets/map/`): `flower-template.js`(공용 꽃잎 틀 · 흩날림 종류), `haji-map.js`(하지 기본값, 니모 좌표),
+  `owner-maps.js`(DB 값을 기본값 위에 덮어 `window.OwnerMaps`를 만듦). 그리는 방식은 세계의 `template`(`flower`|`lands`)이 정한다.
+- **DB(`oc_owner_maps`)에는 기본값과 다른 값만** 들어간다. 하지는 행이 없으면 코드 파일 그대로, 코드 파일이 없는 오너는 행이 곧 꽃잎 지도.
+  오너는 이름으로 잇는다(세계관과 같음). 구역 `img`는 키 없음 = 기본 그림, `null` = 그림 없음.
+- 서버 `routes/maps.js`. 흩날림 종류(`FLAKES`)와 하지의 대륙 구역 키(`CODE_MAPS`)는 프론트 파일과 **양쪽을 같이** 고쳐야 한다.
+- 화면은 `character.html`의 "── 지도 고치기 ──"(초안 `S.mapEdit`). 저장을 눌러야 서버로 간다(새 지도도). 카드 편집과 동시에 열리지 않는다.
+- 지도를 없애도 캐릭터의 `region`은 남는다. 지도 없는 동안 카드를 저장해도 안 지워지게 `saveEdit`를 고쳤다(다른 오너로 옮길 때만 비움).
+- `지도 고치기` 글자는 지도 칸과 겹치지 않게 위쪽 여백에 둔다 — 겹치면 브라우저가 땅 가장자리를 미세하게 다르게 칠한다.
+- 확인: 하지 지도 전후 비교 `node .scratch/mapcmp.js <이름>` → `node .scratch/mapcmp.js diff <전> <후>`, 화면 흐름 · 캡처 `node .scratch/mapedit.js <폴더>`,
+  API `node .scratch/test-maps.js`, 세계관 `node .scratch/runflow.js`(모두 로컬 서버 4324 필요). 실제 R2 올리기 · 폴더 지우기는 로컬에서 확인 못 함.

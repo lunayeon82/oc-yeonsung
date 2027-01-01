@@ -711,6 +711,24 @@
   .mp-flakes { position: absolute; inset: 0; pointer-events: none; }
   .mp-flakes span { position: absolute; top: -6%; border-radius: 60% 40% 60% 40%; opacity: .85; animation: mp-fall linear infinite; }
   .mp-empty { margin: 10px 0 0; font-size: 12.5px; color: #7A6A99; text-align: center; }
+  /* 지도 고치기 */
+  .mp-edit-btn { position: absolute; right: 10px; top: -22px; padding-top: 22px; line-height: 18px; } /* 지도와 겹치지 않게 위쪽 여백에. 누르는 자리 44px */
+  .mp-editbar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .mp-editbar p { flex: 1; min-width: 0; font-size: 13px; line-height: 1.5; color: #7A6A99; }
+  .cm-map-col.editing { padding-top: 0; }
+  .mp-frame { position: relative; padding-top: 22px; }
+  .mp-ribbon input {
+    display: block; max-width: 60vw; padding: 0 4px; border: 0; border-bottom: 2px dashed #B8962E; border-radius: 0;
+    background: none; font: inherit; color: inherit; text-align: center; outline-offset: 2px;
+  }
+  .editing .mp-chip, .mp-minor.edit { outline: 2px dashed #A58FC9; outline-offset: 2px; }
+  .mp-minor.edit { display: block; z-index: 4; border: 0; font-family: inherit; pointer-events: auto; cursor: pointer; }
+  .mp-remove { display: block; margin: 14px auto 0; }
+  /* 지도에 바로 비치는 걸 보면서 고르도록 뒤를 덜 어둡게. 폰에서는 창을 아래에 붙인다. */
+  #mapRegionModal { background: rgba(0,0,0,.28); backdrop-filter: none; }
+  #mapRegionModal .cm-in { background: #fff; }
+  @media (min-width: 1100px) { #mapRegionModal { justify-content: flex-end; padding-right: max(40px, calc((100vw - 1320px) / 2)); } } /* 지도 대신 카드 위에 */
+  @media (max-width: 640px) { #mapRegionModal { align-items: flex-end; padding: 12px; } #mapRegionModal .modal { max-height: 56vh; } }
   @keyframes mp-kb { from { transform: scale(1); } to { transform: scale(1.14) translate(2%, -2%); } }
   @keyframes mp-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
   @keyframes mp-fall { from { top: -6%; transform: translateX(0) rotate(0); } to { top: 106%; transform: translateX(40px) rotate(320deg); } }
@@ -943,6 +961,19 @@
   </div>
 </div>
 
+<!-- 지도 고치기: 구역 하나 (내용은 renderRegionModal이 채운다) -->
+<div class="modal-overlay" id="mapRegionModal">
+  <div class="modal">
+    <button type="button" class="modal-exit" data-close><img src="assets/modal/exit.png" alt="닫기"></button>
+    <img class="modal-ribbon" src="assets/modal/ribbon.png" alt="">
+    <h3>구역 고치기</h3>
+    <div id="mrBody"></div>
+    <div class="modal-actions">
+      <button type="button" class="modal-save" data-close>확인</button>
+    </div>
+  </div>
+</div>
+
 <!-- + 그룹 / 그룹 이름 바꾸기 -->
 <div class="modal-overlay" id="groupModal">
   <div class="modal">
@@ -969,6 +1000,7 @@
 <script src="assets/confirm-modal.js"></script>
 <script src="assets/map/flower-template.js"></script>
 <script src="assets/map/haji-map.js"></script>
+<script src="assets/map/owner-maps.js"></script>
 <script src="assets/editor.js"></script>
 <script>
 // ── 기본 설정 묶음 ──
@@ -1021,6 +1053,8 @@ const S = {
   manage: false,   // 관리 모드 (그룹 줄 아래 도구 + 얼굴 칸 −)
   view: 'list',    // 'list' | 'map'(지도가 있는 오너일 때만) | 'world'(세계관, 오너 하나를 골랐을 때만)
   mapOpen: null,   // 지도에서 말풍선이 펼쳐진 구역 키
+  maps: {},        // 오너 이름 → 화면에서 고친 지도 설정(GET /api/maps의 한 줄)
+  mapEdit: null,   // 지도 고치는 중일 때의 초안 (아래 startMapEdit 참고)
   edit: null,      // 카드 편집 중일 때의 초안 (아래 startEdit 참고)
   dirty: false,    // 편집 초안에 저장 안 한 내용이 있는지
   busy: false,     // 저장 중 (중복 저장 막기)
@@ -1084,12 +1118,15 @@ document.addEventListener('DOMContentLoaded', load);
 async function load() {
   const app = document.getElementById('app');
   try {
-    const [tree, combos] = await Promise.all([
+    const [tree, combos, maps] = await Promise.all([
       API.getCharacters(),
       API.listCombos().then(r => r.items || []).catch(err => { console.error('조합 로드 실패:', err); return []; }),
+      API.listMaps().then(r => r.items || []).catch(err => { console.error('지도 설정 로드 실패:', err); return []; }),
     ]);
     indexTree(tree);
     S.combos = combos;
+    S.maps = Object.fromEntries(maps.map(m => [m.owner, m]));
+    MapSettings.apply(S.maps);
     setSyncStatus(true);
   } catch (err) {
     console.error(err);
@@ -1126,6 +1163,7 @@ async function load() {
     <section class="cm-world-col" id="worldCol" aria-label="세계관" hidden></section>`;
   document.getElementById('picker').addEventListener('click', onPickerClick);
   document.getElementById('mapCol').addEventListener('click', onMapClick);
+  document.getElementById('mapCol').addEventListener('input', onMapInput);
   // 말풍선 바깥을 누르면 닫는다.
   document.addEventListener('click', (ev) => {
     if (S.mapOpen && !ev.target.closest('.mp-spot')) { S.mapOpen = null; updateMapSel(); }
@@ -1170,7 +1208,7 @@ function revealChar(id) {
   const e = S.byId.get(id);
   if (!e) return;
   S.sel = id;
-  if (S.view === 'world') return; // 세계관을 보는(쓰는) 중에는 오너를 바꾸지 않는다
+  if (S.view === 'world' || S.mapEdit) return; // 세계관을 보거나 지도를 고치는 중에는 오너를 바꾸지 않는다
   if (visibleEntries().some(x => x.c.id === id)) return;
   if (S.owner === 'combo' || S.owner !== e.owner.name) { S.owner = e.owner.name; S.group = e.sub.label; }
   else S.group = e.sub.label;
@@ -1194,15 +1232,15 @@ function renderPicker() {
     }<button type="button" class="cm-group-add" data-act="add-combo">+ 조합</button></div>`;
   } else if (S.owner !== 'all') {
     const owner = currentOwner();
-    // 지도에서는 "모두"가 빠진다(그룹마다 세계가 달라서).
-    const tabs = [...(S.view === 'map' ? [] : [['all', '모두']]), ...(owner?.subgroups || []).map(s => [s.label, s.label])];
+    // 세계가 여럿인 지도에서는 "모두"가 빠진다(그룹마다 세계가 달라서).
+    const tabs = [...(S.view === 'map' && !isOneWorld(mapDef()) ? [] : [['all', '모두']]), ...(owner?.subgroups || []).map(s => [s.label, s.label])];
     html += `<div class="cm-groups" role="group" aria-label="그룹 고르기">${
       tabs.map(([key, label]) => `
         <button type="button" class="cm-group" data-group="${esc(key)}" aria-pressed="${S.group === key}"><span>${esc(label)}</span></button>`).join('')
     }</div>`;
   }
 
-  // 보기 · 관리 줄. 스위치는 오너 하나를 골랐을 때만. 지도는 지도가 있는 오너(하지)일 때만 낀다.
+  // 보기 · 관리 줄. 스위치는 오너 하나를 골랐을 때만. 지도는 지도가 있는 오너일 때만 낀다.
   // 조합 탭의 "관리"는 조합 순서(◀ ▶)만 다룬다 — 거기서 캐릭터를 지우면 헷갈리므로 얼굴 칸 −는 없다.
   const views = [['list', '목록'], ...(mapDef() ? [['map', '지도']] : []), ...(currentOwner() ? [['world', '세계관']] : [])];
   const canManage = S.owner !== 'combo' || S.combos.length > 1;
@@ -1218,6 +1256,7 @@ function renderPicker() {
       <div class="cm-managebar-tools">
         <button type="button" class="cm-tool" data-act="add-char">+ 캐릭터</button>
         <button type="button" class="cm-tool" data-act="add-group">+ 그룹</button>
+        ${currentOwner() && !mapDef() ? '<button type="button" class="cm-tool" data-act="add-map">+ 지도 만들기</button>' : ''}
       </div>
       <p>얼굴을 누르면 작은 창이 떠서 ◀ ▶ 순서, 소속 그룹, 이름·성별을 바꿔. 빨간 −는 삭제(한 번 더 물어봄). 바꾸는 즉시 저장돼.</p>
     </div>`;
@@ -1333,6 +1372,7 @@ async function onPickerClick(ev) {
     case 'view': return setView(d.view);
     case 'add-char': return openAddChar();
     case 'add-group': return openGroupModal(null);
+    case 'add-map': return createMap();
     case 'del-char': return deleteCharacter(Number(d.id));
     case 'rename-group': return openGroupModal({ owner: d.ownerName, label: d.sub });
     case 'group-up': return moveGroup(d.ownerName, d.sub, -1);
@@ -1365,7 +1405,8 @@ async function pickOwner(owner) {
 async function pickGroup(group) {
   if (group === S.group) return;
   // 세계관을 보는 중에는 왼쪽 얼굴 목록만 바뀌고 판은 그대로라 묻지 않는다.
-  if (S.view !== 'world' && !(await leaveEdit())) return;
+  // 지도를 고치는 중에도 초안은 그룹과 상관없이 남으므로 묻지 않는다.
+  if (S.view !== 'world' && !S.mapEdit && !(await leaveEdit())) return;
   const prevSel = S.sel;
   S.group = group;
   S.mapOpen = null;
@@ -1388,7 +1429,8 @@ async function pickChar(id, fromList) {
     return;
   }
   if (id === S.sel) { if (fromList) scrollToPanelIfStacked(); return; }
-  if (!(await leaveEdit())) return;
+  if (S.mapEdit) S.mapEdit.focus = null; // 지도 초안은 그대로 두고 고른 캐릭터만 바꾼다
+  else if (!(await leaveEdit())) return;
   S.sel = id;
   // 얼굴 칸 강조만 바꾼다(목록을 다시 그리면 스크롤·포커스가 흔들린다).
   document.querySelectorAll('#picker .cm-face').forEach(b => {
@@ -1429,15 +1471,20 @@ function scrollToPanelIfStacked() {
 }
 
 // ── 지도 ──
-// 지도 정의는 public/assets/map/haji-map.js(전역 OwnerMaps). 지도가 있는 오너를 골랐을 때만 "목록 | 지도"가 보인다.
-function mapFor(ownerName) { return (window.OwnerMaps || {})[ownerName] || null; }
+// 지도 정의는 전역 OwnerMaps(코드 파일 + 화면에서 고친 값 — public/assets/map/owner-maps.js). 지도가 있는 오너를 골랐을 때만
+// "목록 | 지도"가 보인다. 고치는 중에는 초안으로 만든 지도를 돌려줘서 그대로 미리 보인다.
+function mapFor(ownerName) {
+  if (S.mapEdit?.owner === ownerName) return S.mapEdit.def;
+  return (window.OwnerMaps || {})[ownerName] || null;
+}
+function isOneWorld(def) { return Object.keys(def.worlds).length === 1; }
 function mapDef() { return S.owner !== 'all' && S.owner !== 'combo' ? mapFor(S.owner) : null; }
 
-// 지금 오너에서 볼 수 없는 보기면 목록으로 돌린다. 그리고 지도 보기에서는 그룹 "모두"가 없다. "모두"였으면 고른 캐릭터의 그룹(없으면 첫 그룹)으로 넘어간다.
+// 지금 오너에서 볼 수 없는 보기면 목록으로 돌린다. 그리고 세계가 여럿인 지도에서는 그룹 "모두"가 없다. "모두"였으면 고른 캐릭터의 그룹(없으면 첫 그룹)으로 넘어간다.
 function fixView() {
   if (S.view === 'map' && !mapDef()) S.view = 'list';
   if (S.view === 'world' && !currentOwner()) S.view = 'list';
-  if (S.view !== 'map' || S.group !== 'all') return;
+  if (S.view !== 'map' || S.group !== 'all' || isOneWorld(mapDef())) return;
   const e = S.byId.get(S.sel);
   S.group = e && e.owner.name === S.owner ? e.sub.label : (currentOwner()?.subgroups[0]?.label ?? 'all');
 }
@@ -1446,7 +1493,7 @@ async function setView(view) {
   if (view === S.view) return;
   const world = view === 'world' || S.view === 'world';
   // 목록 ↔ 지도는 카드가 그대로 있으므로 편집을 이어 간다. 세계관은 카드 자리를 차지하므로 먼저 묻는다.
-  if (world && !(await leaveEdit())) return;
+  if ((world || S.mapEdit) && !(await leaveEdit())) return;
   const prevSel = S.sel;
   S.view = view;
   S.mapOpen = null;
@@ -1480,10 +1527,16 @@ function pinFaceHtml(c) {
 // 지금 지도에 보이는 세계와 주민(이 그룹 사람 중 사는 구역이 정해진 사람)
 function mapContext() {
   const def = mapDef();
-  if (S.view !== 'map' || !def || S.group === 'all') return null;
+  if (S.view !== 'map' || !def || (S.group === 'all' && !isOneWorld(def))) return null;
   const world = def.worldOf(S.group);
   const people = visibleEntries().filter(e => def.regions[e.c.region]?.world === world);
   return { def, world, W: def.worlds[world], people };
+}
+
+// 색을 바탕 크림색 쪽으로 옅게
+function paleColor(hex) {
+  const mix = (i, to) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.4 + to * 0.6);
+  return `rgb(${mix(1, 255)}, ${mix(3, 251)}, ${mix(5, 240)})`;
 }
 
 // 지도 전체를 그린다(세계 · 그룹 · 트리가 바뀔 때). 고른 캐릭터에 따라 바뀌는 부분은 updateMapSel이 맡는다.
@@ -1494,10 +1547,12 @@ function renderMap() {
   const ctx = mapContext();
   col.hidden = !ctx;
   app.classList.toggle('with-map', !!ctx);
+  const edit = S.mapEdit;
+  col.classList.toggle('editing', !!ctx && !!edit);
   if (!ctx) { col.innerHTML = ''; updateLayout(); return; }
   const { def, W, people } = ctx;
   const [mw, mh] = W.size;
-  const img = (file, extra = '') => `<div class="mp-img" style="background-image: url('${def.img(file)}'); ${extra}"></div>`;
+  const img = (file, extra = '') => !file ? '' : `<div class="mp-img" style="background-image: url('${def.img(file)}'); ${extra}"></div>`;
   let lands = '';
 
   if (W.template === 'flower') {
@@ -1525,12 +1580,19 @@ function renderMap() {
     }
   }
 
-  const minor = W.minorLabels.map(([name, x, y]) => `<p class="mp-minor" style="left: ${x}%; top: ${y}%;">${esc(name)}</p>`).join('');
+  // 고치는 중에는 이름표가 구역 창을 여는 버튼이 된다
+  const minor = W.minorLabels.map(([key, x, y]) => {
+    const pos = `style="left: ${x}%; top: ${y}%;"`;
+    const label = esc(def.regions[key].label);
+    return edit ? `<button type="button" class="mp-minor edit" data-act="map-region" data-region="${key}" ${pos} aria-label="${label} 고치기">${label}</button>`
+      : `<p class="mp-minor" ${pos}>${label}</p>`;
+  }).join('');
   const spots = W.spots.map(([key, x, y]) => {
     const here = people.filter(e => e.c.region === key);
     const label = def.regions[key].label;
     return `<div class="mp-spot" data-spot="${key}" style="left: ${x}%; top: ${y}%;">
-      <button type="button" class="mp-chip" data-act="map-open" data-region="${key}" aria-expanded="false" aria-label="${esc(label)} 주민 ${here.length}명 펼치기">${esc(label)}</button>
+      ${edit ? `<button type="button" class="mp-chip" data-act="map-region" data-region="${key}" aria-label="${esc(label)} 고치기">${esc(label)}</button>`
+        : `<button type="button" class="mp-chip" data-act="map-open" data-region="${key}" aria-expanded="false" aria-label="${esc(label)} 주민 ${here.length}명 펼치기">${esc(label)}</button>`}
       ${here.length ? `<div class="mp-pins">${here.map((e, i) => `<button type="button" class="mp-pin" data-char="${e.c.id}" aria-label="${esc(e.c.name)} 보기" title="${esc(e.c.name)}" style="animation-delay: ${i * 0.6}s">${pinFaceHtml(e.c)}</button>`).join('')}${
         here.length > 1 ? `<button type="button" class="mp-more" data-act="map-open" data-region="${key}" aria-label="${esc(label)} 주민 ${here.length}명 펼치기">+${here.length - 1}</button>` : ''}</div>` : ''}
       <div class="mp-pop-slot"></div>
@@ -1538,9 +1600,16 @@ function renderMap() {
   }).join('');
 
   const homeless = visibleEntries().length - people.length;
-  col.innerHTML = `<p class="mp-ribbon">${esc(def.ribbon)}</p>
-    <div class="mp-sea" style="aspect-ratio: ${W.aspect};">${lands}${minor}${spots}<div class="mp-flakes" aria-hidden="true"></div></div>
-    ${homeless ? `<p class="mp-empty">사는 구역이 안 정해진 캐릭터 ${homeless}명은 지도에 안 보여요(카드 편집에서 정할 수 있어요).</p>` : ''}`;
+  const sea = `<div class="mp-sea" style="aspect-ratio: ${W.aspect};">${lands}${minor}${spots}<div class="mp-flakes" aria-hidden="true"></div></div>`;
+  col.innerHTML = `${edit ? `<div class="mp-editbar">
+      <p>리본 글자는 바로, 구역은 이름표를 눌러 고쳐요.</p>
+      <button type="button" class="cm-card-btn" data-act="map-cancel">취소</button>
+      <button type="button" class="cm-card-btn primary" data-act="map-save">저장</button>
+    </div>
+    <div class="mp-frame"><div class="mp-ribbon"><input id="mapRibbon" value="${esc(def.ribbon)}" placeholder="${esc(MapSettings.base(edit.owner).ribbon)}" maxlength="20" size="10" aria-label="리본 글자"></div>${sea}</div>`
+    : `<button type="button" class="cm-manage mp-edit-btn" data-act="map-edit">지도 고치기</button><p class="mp-ribbon">${esc(def.ribbon)}</p>${sea}`}
+    ${homeless ? `<p class="mp-empty">사는 구역이 안 정해진 캐릭터 ${homeless}명은 지도에 안 보여요(카드 편집에서 정할 수 있어요).</p>` : ''}
+    ${edit && edit.saved ? `<button type="button" class="cm-manage mp-remove" data-act="map-remove">${MapSettings.hasCode(edit.owner) ? '처음 지도로 되돌리기' : '지도 없애기'}</button>` : ''}`;
   col.dataset.flakes = '';
   updateMapSel();
   updateLayout();
@@ -1554,12 +1623,14 @@ function updateMapSel() {
   const { def, W, people } = ctx;
   const lands = W.template === 'lands';
   const cur = people.find(e => e.c.id === S.sel) || null;
-  const region = cur ? cur.c.region : null;
+  const region = S.mapEdit?.focus || (cur ? cur.c.region : null); // 고치는 중에는 방금 고친 구역을 밝혀 보여 준다
 
   col.querySelectorAll('[data-land]').forEach(el => {
     const key = el.dataset.land;
     const on = key === region;
     const photo = el.querySelector('.mp-img');
+    // 그림 없는 땅: 고른 구역은 제 색, 나머지는 옅게(그림의 불투명도를 대신한다)
+    if (!photo && !lands) el.querySelector('.mp-land').style.backgroundColor = on ? def.regions[key].color : paleColor(def.regions[key].color);
     if (el.dataset.fixed) { // 오윈 중앙 원: 크기는 그대로, 밝기만
       if (photo) photo.style.opacity = on ? '.95' : '.6';
       return;
@@ -1629,11 +1700,274 @@ async function onMapClick(ev) {
     updateMapSel();
     return;
   }
+  if (S.busy) return;
+  switch (btn.dataset.act) {
+    case 'map-edit': return startMapEdit();
+    case 'map-cancel': return cancelMapEdit();
+    case 'map-save': return saveMapEdit();
+    case 'map-remove': return removeMap();
+    case 'map-region': return openRegionModal(btn.dataset.region);
+  }
   if (btn.dataset.char != null) {
     if (btn.dataset.closePop) S.mapOpen = null;
     await pickChar(Number(btn.dataset.char), false);
     updateMapSel();
   }
+}
+
+// ── 지도 고치기 ──
+// 카드 · 세계관 편집과 같은 규칙: 고친 것은 초안(S.mapEdit)에만 있다가 "저장"에서 보낸다. 그림 파일도 저장 때 올린다.
+// 초안의 row는 서버의 설정 줄과 같은 모양이고 "기본값과 다른 값"만 담는다. 바꿀 때마다 def(합친 지도)를 다시 만들어 그린다.
+// 그룹이나 캐릭터를 바꾸는 건 초안을 잃지 않으므로 묻지 않는다. 오너 · 보기를 바꾸거나 카드 편집을 시작하면 묻는다.
+const MAP_FIELDS = ['label', 'color', 'flake', 'flakeColor'];
+
+async function startMapEdit(isNew = false) {
+  if (S.edit && !(await leaveEdit())) return false;
+  const owner = S.owner;
+  const saved = S.maps[owner] || null;
+  const row = saved ? structuredClone(saved) : { ribbon: null, regions: {} };
+  S.mapEdit = {
+    owner,
+    saved,           // 서버에 저장된 줄(없으면 null)
+    row,
+    def: MapSettings.resolve(owner, row),
+    images: {},      // 구역 키 → 새로 고른 File | 'none'(그림 없음) | 'default'(기본 그림으로)
+    focus: null,     // 방금 고친 구역
+    isNew,
+    dirty: isNew,    // 새 지도는 저장해야 생기므로 그냥 떠나면 묻는다
+  };
+  S.mapOpen = null;
+  renderMap();
+  return true;
+}
+
+// 코드 파일도 저장된 설정도 없는 오너: 꽃잎 틀 기본값으로 시작한다. "저장"을 눌러야 만들어진다.
+async function createMap() {
+  if (!(await leaveEdit()) || !currentOwner()) return;
+  const wasWorld = S.view === 'world';
+  S.view = 'map';
+  await startMapEdit(true);
+  ensureSelection();
+  renderPicker();
+  renderMap();
+  renderCard();
+  if (wasWorld) renderWorld();
+  syncUrl();
+  if (isStacked()) document.getElementById('mapCol').scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'start' });
+}
+
+function endMapEdit() {
+  for (const r of Object.values(S.mapEdit.row.regions)) if (r.img?.startsWith('blob:')) URL.revokeObjectURL(r.img);
+  S.mapEdit = null;
+  closeModal('mapRegionModal');
+  fixView(); // 안 만든 지도를 버렸거나 지도를 없앴으면 목록으로
+  ensureSelection();
+  renderPicker();
+  renderMap();
+  renderCard();
+  syncUrl();
+}
+
+async function cancelMapEdit() {
+  if (S.mapEdit.dirty && !(await customConfirm(S.mapEdit.isNew ? '지도를 만들지 않고 그만둘까요?' : '고친 내용을 버릴까요?'))) return;
+  endMapEdit();
+}
+
+// 떠나도 되면 true (leaveEdit에서 부른다)
+async function leaveMapEdit() {
+  if (S.busy) return false;
+  if (S.mapEdit.dirty) {
+    const choice = await customChoice('저장 안 한 지도가 있어. 저장할까?', [
+      { value: 'keep', label: '계속 편집' },
+      { value: 'discard', label: '버리기' },
+      { value: 'save', label: '저장', primary: true },
+    ]);
+    if (choice === 'save') return saveMapEdit();
+    if (choice !== 'discard') return false;
+  }
+  endMapEdit();
+  return true;
+}
+
+function touchMap() {
+  const m = S.mapEdit;
+  m.def = MapSettings.resolve(m.owner, m.row);
+  m.dirty = true;
+}
+
+// 구역 값 하나를 초안에 넣는다. 비우거나 기본값과 같으면 초안에서 빼서 기본값을 따르게 한다.
+function setMapField(key, field, value) {
+  const m = S.mapEdit;
+  const r = m.row.regions[key] = m.row.regions[key] || {};
+  delete r[field];
+  if (field === 'flake') delete r.flakeColor; // 종류를 바꾸면 그 종류의 기본 색부터
+  const basis = MapSettings.resolve(m.owner, m.row).regions[key][field];
+  if (value && value !== basis) r[field] = value;
+  touchMap();
+  renderMap();
+}
+
+function onMapInput(ev) {
+  if (ev.target.id !== 'mapRibbon') return;
+  const text = ev.target.value.trim();
+  S.mapEdit.row.ribbon = text && text !== MapSettings.base(S.mapEdit.owner).ribbon ? text : null;
+  touchMap(); // 입력 중에는 다시 그리지 않는다(포커스 유지)
+}
+
+// 저장. 성공하면 true. 바뀐 값만 보내므로 그 사이 다른 사람이 고친 다른 값은 그대로 남는다.
+// 요청이 여러 개라 중간에 실패할 수 있다 — 끝난 것은 표시해 두어 다시 누르면 남은 것만 보낸다.
+async function saveMapEdit() {
+  const m = S.mapEdit;
+  if (!m || S.busy) return false;
+  const patch = { regions: {} };
+  if ((m.row.ribbon || null) !== (m.saved?.ribbon || null)) patch.ribbon = m.row.ribbon;
+  for (const [key, r] of Object.entries(m.row.regions)) {
+    const old = m.saved?.regions[key] || {};
+    for (const f of MAP_FIELDS) {
+      if (r[f] !== old[f]) (patch.regions[key] = patch.regions[key] || {})[f] = r[f] ?? null;
+    }
+  }
+  const images = Object.entries(m.images);
+  const changed = patch.ribbon !== undefined || Object.keys(patch.regions).length > 0;
+  const keep = (row) => { m.saved = S.maps[m.owner] = row; MapSettings.apply(S.maps); };
+  const setBusy = (on) => {
+    S.busy = on;
+    const btn = document.querySelector('#mapCol [data-act="map-save"]');
+    if (btn) { btn.disabled = on; btn.textContent = on ? '저장 중…' : '저장'; }
+    const ribbon = document.getElementById('mapRibbon');
+    if (ribbon) ribbon.disabled = on;
+  };
+  setBusy(true);
+  try {
+    if (changed || m.isNew || (images.length && !m.saved)) {
+      keep(await API.saveMap(m.owner, patch));
+      m.isNew = false;
+    }
+    for (const [key, what] of images) {
+      keep(what instanceof File ? await API.uploadMapImage(m.owner, key, what) : await API.deleteMapImage(m.owner, key, what === 'default'));
+      delete m.images[key];
+    }
+    endMapEdit();
+    showToast('저장했어요');
+    setSyncStatus(true);
+    return true;
+  } catch (err) {
+    console.error(err);
+    showToast(err?.code === 'bad_image' ? '읽을 수 없는 그림이 있어요. 다른 그림으로 올려주세요.' : '저장 실패. 다시 시도해주세요.');
+    setSyncStatus(false);
+    return false;
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function removeMap() {
+  const m = S.mapEdit;
+  const hasCode = MapSettings.hasCode(m.owner);
+  const msg = hasCode ? '고친 이름·색·그림을 모두 지우고 처음 지도로 되돌릴까요?' : `${m.owner} 지도를 없앨까요? 이름·색·올린 그림이 지워져요.`;
+  if (!(await customConfirm(`${msg}\n캐릭터의 사는 구역은 그대로 남아요.`)) || S.busy) return;
+  S.busy = true;
+  try {
+    await API.deleteMap(m.owner).catch(err => { if (err.status !== 404) throw err; }); // 이미 없어졌으면 된 것
+    delete S.maps[m.owner];
+    MapSettings.apply(S.maps);
+    endMapEdit();
+    showToast(hasCode ? '처음 지도로 되돌렸어요' : '지도를 없앴어요');
+  } catch (err) {
+    console.error(err);
+    showToast('실패했어요. 다시 시도해주세요.');
+  } finally {
+    S.busy = false;
+  }
+}
+
+// ── 구역 창 ── 바꾸는 즉시 지도(초안)에 비친다. 저장은 지도 위의 "저장"에서.
+let _mrKey = null;
+
+function openRegionModal(key) {
+  _mrKey = key;
+  S.mapEdit.focus = key;
+  updateMapSel();
+  renderRegionModal();
+  openModal('mapRegionModal');
+  if (isStacked()) document.getElementById('mapCol').scrollIntoView({ behavior: 'instant', block: 'start' });
+}
+
+function renderRegionModal() {
+  const m = S.mapEdit;
+  const key = _mrKey;
+  const base = MapSettings.base(m.owner).regions[key];
+  const r = m.def.regions[key];
+  const colorPair = (field, value, label) => `<div class="cm-cover-tools">
+      <input class="cm-in small color" data-mr="${field}" value="${esc(value)}" maxlength="7" aria-label="${label} (#RRGGBB)">
+      <input type="color" data-mr="${field}" value="${esc(value)}" aria-label="${label} 고르기">
+    </div>`;
+  let html = `<div class="modal-field">
+      <label class="modal-label" for="mrLabel">이름</label>
+      <input class="modal-input" id="mrLabel" data-mr="label" value="${esc(r.label)}" placeholder="${esc(base.label)}" maxlength="40">
+    </div>`;
+  if (m.def.worlds[r.world].template === 'flower') {
+    const flake = MapTemplates.flakeOf(r);
+    html += `<div class="modal-field"><span class="modal-label">색</span>${colorPair('color', r.color, '구역 색')}</div>
+      <div class="modal-field"><span class="modal-label">그림</span>
+        <div class="cm-cover-tools">
+          <label class="cm-file-btn">${r.img ? '그림 바꾸기' : '그림 올리기'}<input type="file" data-mr="img" accept="image/png,image/jpeg,image/webp" hidden></label>
+          ${r.img ? '<button type="button" class="cm-file-btn danger" data-mr-act="none">그림 지우기</button>' : ''}
+          ${base.img && r.img !== base.img ? '<button type="button" class="cm-file-btn" data-mr-act="default">처음 그림으로</button>' : ''}
+        </div>
+        <p class="modal-hint">그림이 없으면 색만 칠해져요.</p>
+      </div>
+      <div class="modal-field"><label class="modal-label" for="mrFlake">흩날림</label>
+        <select class="modal-select" id="mrFlake" data-mr="flake">${Object.entries(MapTemplates.flakes).map(([k, f]) => `<option value="${k}" ${k === r.flake ? 'selected' : ''}>${f.label}</option>`).join('')}</select>
+        ${flake ? `<div style="margin-top: 8px">${colorPair('flakeColor', flake[0], '흩날림 색')}</div>` : ''}
+      </div>`;
+  }
+  document.getElementById('mrBody').innerHTML = `${html}<p class="modal-hint">지도 위의 "저장"을 눌러야 저장돼요.</p>`;
+}
+
+function setMapImage(what) {
+  const m = S.mapEdit;
+  const r = m.row.regions[_mrKey] = m.row.regions[_mrKey] || {};
+  if (r.img?.startsWith('blob:')) URL.revokeObjectURL(r.img);
+  if (what === 'default') delete r.img;
+  else r.img = what === 'none' ? null : URL.createObjectURL(what);
+  m.images[_mrKey] = what;
+  touchMap();
+  renderMap();
+  renderRegionModal();
+}
+
+function wireRegionModal() {
+  const body = document.getElementById('mrBody');
+  body.addEventListener('input', (ev) => {
+    const el = ev.target;
+    const field = el.dataset.mr;
+    if (!field || field === 'img') return;
+    if (!/color$/i.test(field)) {
+      setMapField(_mrKey, field, el.value.trim());
+      if (field === 'flake') renderRegionModal();
+      return;
+    }
+    // 색: 적는 중(아직 #RRGGBB가 아님)에는 기다린다. 글자 칸과 색 고르기를 서로 맞춘다.
+    const hex = normalizeColor(el.value);
+    if (hex === null) return;
+    setMapField(_mrKey, field, hex);
+    const now = field === 'color' ? S.mapEdit.def.regions[_mrKey].color : MapTemplates.flakeOf(S.mapEdit.def.regions[_mrKey])[0];
+    for (const other of body.querySelectorAll(`[data-mr="${field}"]`)) if (other !== el) other.value = now;
+  });
+  body.addEventListener('change', (ev) => {
+    const el = ev.target;
+    if (/color$/i.test(el.dataset.mr || '') && el.type !== 'color') return renderRegionModal(); // 잘못 적은 색은 지금 색으로 되돌려 보여 준다
+    if (el.dataset.mr !== 'img') return;
+    const file = el.files?.[0];
+    if (!file) return;
+    if (file.type === 'image/gif') { showToast('png·jpg·webp만 올릴 수 있어요'); return; }
+    if (checkImageFile(file)) setMapImage(file);
+  });
+  body.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('[data-mr-act]');
+    if (btn) setMapImage(btn.dataset.mrAct);
+  });
 }
 
 // ── 세계관 ──
@@ -2056,7 +2390,8 @@ function viewCardHtml(e, anim) {
 // ── 캐릭터 카드 (편집) ──
 // 편집은 카드 그 자리에서 한다. 고친 내용은 S.edit(초안)에만 들고 있다가 "저장"에서 한 번에
 // 보낸다 — 그림(A컷)도 고른 파일을 미리보기로만 보여 주고 저장 때 올린다.
-function startEdit() {
+async function startEdit() {
+  if (S.mapEdit && !(await leaveEdit())) return;
   const e = S.byId.get(S.sel);
   if (!e) return;
   const c = e.c;
@@ -2229,21 +2564,21 @@ function downloadFieldHtml(c) {
   </div>`;
 }
 
-// "사는 구역": 지도가 있는 오너(하지)일 때만. 소속 그룹의 세계(오윈/니모) 구역을 먼저 보여 준다.
+// "사는 구역": 지도가 있는 오너일 때만. 세계가 여럿이면(하지) 소속 그룹의 세계 구역을 먼저 보여 준다.
 function regionFieldHtml(d) {
   const def = mapFor(d.owner);
   if (!def) return '';
   const world = def.worldOf(d.group);
   const opt = (k) => `<option value="${k}" ${d.region === k ? 'selected' : ''}>${esc(def.regions[k].label)}</option>`;
-  const other = world === 'owin' ? 'nimo' : 'owin';
+  const other = Object.keys(def.worlds).find(w => w !== world);
   const worldName = { owin: '오윈', nimo: '니모' };
   return `<div class="cm-field">
     <h3>사는 구역</h3>
     <div class="cm-row">
       <select class="cm-in" data-f="region" aria-label="사는 구역">
         <option value="">정하지 않음 (지도에 안 나옴)</option>
-        <optgroup label="${worldName[world]} (${esc(d.group)})">${def.homeRegions(world).map(opt).join('')}</optgroup>
-        <optgroup label="${worldName[other]}">${def.homeRegions(other).map(opt).join('')}</optgroup>
+        ${other ? `<optgroup label="${worldName[world]} (${esc(d.group)})">${def.homeRegions(world).map(opt).join('')}</optgroup>
+        <optgroup label="${worldName[other]}">${def.homeRegions(other).map(opt).join('')}</optgroup>` : def.homeRegions(world).map(opt).join('')}
       </select>
     </div>
   </div>`;
@@ -2423,8 +2758,9 @@ async function saveEdit() {
   const moving = d.owner !== e.owner.name || d.group !== e.sub.label;
   const coverColor = normalizeColor(d.coverColor);
   if (coverColor === null) { showToast('배경 색은 #RRGGBB 꼴로 적어주세요 (예: #D5CDE9)'); return false; }
-  // 사는 구역은 지도가 있는 오너일 때만 남긴다(지도 없는 오너로 옮기면 비움).
-  const region = mapFor(d.owner) ? d.region : '';
+  // 사는 구역: 다른 오너로 옮겼는데 그 오너의 지도에 없는 구역이면 비운다. 오너가 그대로면 지도를 없앴어도
+  // 남겨 둔다(지도를 다시 만들면 돌아온다).
+  const region = d.owner === e.owner.name || mapFor(d.owner)?.regions[d.region] ? d.region : '';
   const fields = { name, gender: d.gender, isCouple: d.isCouple, note: d.note.trim(), tagline: d.tagline.trim(), coverColor, region, customSections };
 
   S.busy = true;
@@ -2495,6 +2831,7 @@ function setCardBusy(on) {
 // 편집 중에 다른 곳으로 가려 할 때. 계속 가도 되면 true.
 async function leaveEdit() {
   if (W.draft) return leaveWorldEdit();
+  if (S.mapEdit) return leaveMapEdit();
   if (!S.edit) return true;
   if (!S.dirty) { endEdit(); return true; }
   const choice = await customChoice('저장 안 한 내용이 있어. 저장할까?', [
@@ -2508,7 +2845,7 @@ async function leaveEdit() {
 }
 
 window.addEventListener('beforeunload', (ev) => {
-  if ((S.edit && S.dirty) || (W.draft && (W.dirty || W.uploading))) { ev.preventDefault(); ev.returnValue = ''; }
+  if ((S.edit && S.dirty) || S.mapEdit?.dirty || (W.draft && (W.dirty || W.uploading))) { ev.preventDefault(); ev.returnValue = ''; }
 });
 
 // ── 관리: 트리 저장 ──
@@ -2668,12 +3005,13 @@ function fillGroupSelect(sel, ownerName, value) {
 }
 
 function wireModals() {
-  for (const id of ['quickEditModal', 'addCharModal', 'groupModal', 'comboModal']) {
+  for (const id of ['quickEditModal', 'addCharModal', 'groupModal', 'comboModal', 'mapRegionModal']) {
     const ov = document.getElementById(id);
     ov.addEventListener('click', (ev) => {
       if (ev.target === ov || ev.target.closest('[data-close]')) closeModal(id);
     });
   }
+  wireRegionModal();
   document.getElementById('undoBtn').addEventListener('click', undoDelete);
 
   document.getElementById('qeOwner').addEventListener('change', (ev) =>
@@ -2829,7 +3167,7 @@ async function saveAddChar() {
       const added = to?.characters.find(c => c.name === name);
       if (!added) return;
       S.sel = added.id;
-      if (S.view !== 'world' && S.owner !== 'all' && (S.owner !== ownerName || (S.group !== 'all' && S.group !== groupLabel))) {
+      if (S.view !== 'world' && !S.mapEdit && S.owner !== 'all' && (S.owner !== ownerName || (S.group !== 'all' && S.group !== groupLabel))) {
         S.owner = ownerName;
         S.group = groupLabel;
       }
